@@ -23,7 +23,6 @@ from stalker_gamma_linux.i18n import _  # noqa: E402
 
 __all__ = [
     "build_crash_view",
-    "build_install_view",
     "build_redirect_view",
     "build_settings_view",
     "build_update_view",
@@ -41,18 +40,6 @@ def _button(label: str, handler: Callable[[], None], *, primary: bool = False) -
     button.add_css_class("btn-primary" if primary else "btn-outline")
     button.connect("clicked", lambda *_: handler())
     return button
-
-
-def build_install_view(
-    *, on_install: Callable[[], None], on_import: Callable[[], None]
-) -> ContentPage:
-    """Install screen: open the install dialog, or import a folder already on disk."""
-    page = ContentPage(Screen.INSTALL)
-    column = _button_column()
-    column.append(_button(_("Open the install dialog"), on_install, primary=True))
-    column.append(_button(_("Import an existing install…"), on_import))
-    page.append(column)
-    return page
 
 
 def build_redirect_view(screen: Screen, *, on_open_diagnostic: Callable[[], None]) -> ContentPage:

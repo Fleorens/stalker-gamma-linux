@@ -92,13 +92,14 @@ def test_navigate_to_diagnostic_replaces_the_view(window, monkeypatch) -> None: 
 
 
 def test_probe_updates_the_pill_and_the_diagnostic_dot(window) -> None:  # type: ignore[no-untyped-def]
-    # Expire the real probe first, as the window does when the target changes.
-    window._probe_generation += 1
+    from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult
+
     window._apply_probe(
-        window._probe_generation,
-        summary.SystemSummary(blocking=("7z", "x")),
-        space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
-        stats.InstallStats(mod_count=728, active_mod_count=579, version="0.6.0"),
+        ProbeResult(
+            env_summary=summary.SystemSummary(blocking=("7z", "x")),
+            space_report=space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
+            install_stats=stats.InstallStats(mod_count=728, active_mod_count=579, version="0.6.0"),
+        )
     )
 
     assert window._shell._pill_label.get_label() == "2 to fix"
@@ -116,12 +117,24 @@ def test_push_job_shows_the_task_page(window) -> None:  # type: ignore[no-untype
 
 
 def test_install_job_shows_the_install_dot(window) -> None:  # type: ignore[no-untyped-def]
-    window._push_job(_fake_job(), install=True)
+    window._start_install_job(_fake_job())
 
     assert window._shell_state.install_running
     dot = window._shell._nav_dots[Screen.INSTALL]
     assert dot.get_visible()
     assert "tone-ok" in dot.get_css_classes()
+
+
+def test_install_does_not_block_navigation(window) -> None:  # type: ignore[no-untyped-def]
+    """An install runs beside the navigation: away and back, the dot keeps pulsing."""
+    window._start_install_job(_fake_job())
+
+    window._on_navigate(Screen.PLAY)
+    assert window._shell.current_screen is Screen.PLAY
+
+    window._on_install_task_finished(0)
+    assert not window._shell_state.install_running
+    assert not window._install_active
 
 
 def test_navigation_is_refused_while_a_job_runs(window) -> None:  # type: ignore[no-untyped-def]
@@ -133,11 +146,10 @@ def test_navigation_is_refused_while_a_job_runs(window) -> None:  # type: ignore
 
 
 def test_job_finished_returns_to_play(window) -> None:  # type: ignore[no-untyped-def]
-    window._push_job(_fake_job(), install=True)
+    window._push_job(_fake_job())
     window._on_job_finished(0)
 
     assert not window._job_running
-    assert not window._shell_state.install_running
     assert window._shell.current_screen is Screen.PLAY
     assert not window._shell.is_task_visible
 
@@ -154,14 +166,15 @@ def test_job_finished_on_failure_stays_on_the_task_page(window) -> None:  # type
 
 def test_probe_with_an_update_raises_the_update_dot(window) -> None:  # type: ignore[no-untyped-def]
     from stalker_gamma_linux import updates
+    from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult
 
-    window._probe_generation += 1
     window._apply_probe(
-        window._probe_generation,
-        summary.SystemSummary(blocking=()),
-        space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
-        stats.InstallStats(mod_count=728, active_mod_count=579, version="0.6.0"),
-        updates.UpdateCheck(updates.UpdateStatus.AVAILABLE),
+        ProbeResult(
+            env_summary=summary.SystemSummary(blocking=()),
+            space_report=space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
+            install_stats=stats.InstallStats(mod_count=728, active_mod_count=579, version="0.6.0"),
+            update_check=updates.UpdateCheck(updates.UpdateStatus.AVAILABLE),
+        )
     )
 
     assert window._shell_state.update_available
@@ -173,7 +186,9 @@ def test_probe_with_an_update_raises_the_update_dot(window) -> None:  # type: ig
 def test_problematic_session_raises_the_crash_banner(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
     from stalker_gamma_linux.postmortem.result import Finding, Postmortem
 
-    window._apply_session_postmortem(Postmortem(finding=Finding.ENGINE_CRASH, root=tmp_path))
+    window._play_runner.apply_session_postmortem(
+        Postmortem(finding=Finding.ENGINE_CRASH, root=tmp_path)
+    )
 
     assert window._shell_state.crash_unread
     dot = window._shell._nav_dots[Screen.CRASH_REPORT]
@@ -185,7 +200,9 @@ def test_problematic_session_raises_the_crash_banner(window, tmp_path) -> None: 
 def test_clean_session_raises_no_crash_banner(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
     from stalker_gamma_linux.postmortem.result import Finding, Postmortem
 
-    window._apply_session_postmortem(Postmortem(finding=Finding.CLEAN_SESSION, root=tmp_path))
+    window._play_runner.apply_session_postmortem(
+        Postmortem(finding=Finding.CLEAN_SESSION, root=tmp_path)
+    )
 
     assert not window._shell_state.crash_unread
     assert not window._play_view._crash_banner.get_visible()
@@ -194,8 +211,10 @@ def test_clean_session_raises_no_crash_banner(window, tmp_path) -> None:  # type
 def test_crash_banner_click_opens_the_report_and_clears_the_flag(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
     from stalker_gamma_linux.postmortem.result import Finding, Postmortem
 
-    window._apply_session_postmortem(Postmortem(finding=Finding.ENGINE_CRASH, root=tmp_path))
-    window._on_crash_banner()
+    window._play_runner.apply_session_postmortem(
+        Postmortem(finding=Finding.ENGINE_CRASH, root=tmp_path)
+    )
+    window._play_runner.on_crash_banner()
 
     assert not window._shell_state.crash_unread
     assert not window._play_view._crash_banner.get_visible()
@@ -203,50 +222,54 @@ def test_crash_banner_click_opens_the_report_and_clears_the_flag(window, tmp_pat
 
 
 def test_poll_play_drives_launch_running_and_session_end(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """The 2s poll feeds the state machine, then `game_running()` ends the session."""
+    """The 2s poll feeds the state machine, then the game probe ends the session."""
     from stalker_gamma_linux.gui.play_session import PlayPhase
+    from stalker_gamma_linux.gui.windows import play_runner as play_runner_module
     from stalker_gamma_linux.gui.worker import BackgroundTask, DoneEvent, ReporterEvent
 
     postmortems: list[int] = []
     monkeypatch.setattr(
-        main_window_module.MainWindow,
+        play_runner_module.PlayRunner,
         "_start_session_postmortem",
         lambda _self: postmortems.append(1),
     )
-    game_alive = [True]
-    monkeypatch.setattr(main_window_module, "game_running", lambda: game_alive[0])
+    # The game probe runs on a worker thread; the test feeds its answer directly.
+    monkeypatch.setattr(play_runner_module.PlayRunner, "_probe_game", lambda _self: None)
 
     # `_start_play` is bypassed (the real job would touch MO2): the task is
     # hand-built with the events a successful launch produces.
     task = BackgroundTask(lambda _events, _cancel: 0)
     task.events.put(ReporterEvent("progress", "Launching Anomaly via MO2"))
     task.events.put(DoneEvent(0))
-    window._play_task = task
-    window._play_session.start()
+    runner = window._play_runner
+    runner.task = task
+    runner.session.start()
 
-    assert window._poll_play()  # launching -> running: the poll stays armed
-    assert window._play_session.phase is PlayPhase.RUNNING
+    assert runner.poll()  # draining left the session launching: the poll stays armed
+    runner._apply_game_alive(True)  # the game appeared: running
+    assert runner.session.phase is PlayPhase.RUNNING
 
-    game_alive[0] = False
-    assert not window._poll_play()  # session over: idle, poll disarmed
-    assert window._play_session.phase is PlayPhase.IDLE
-    assert window._play_task is None
+    runner._apply_game_alive(False)  # the game ended: session over, poll disarmed
+    assert runner.session.phase is PlayPhase.IDLE
+    assert runner.task is None
     assert postmortems  # the session ended: the post-mortem thread was started
 
 
 def test_failed_launch_goes_straight_back_to_idle(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """A non-zero exit means no session happened: no post-mortem, no banner."""
     from stalker_gamma_linux.gui.play_session import PlayPhase
+    from stalker_gamma_linux.gui.windows import play_runner as play_runner_module
     from stalker_gamma_linux.gui.worker import BackgroundTask, DoneEvent, ReporterEvent
 
-    monkeypatch.setattr(main_window_module, "game_running", lambda: False)
+    monkeypatch.setattr(play_runner_module.PlayRunner, "_probe_game", lambda _self: None)
     task = BackgroundTask(lambda _events, _cancel: 0)
     task.events.put(ReporterEvent("progress", "Error: MO2 refused"))
     task.events.put(DoneEvent(1))
-    window._play_task = task
-    window._play_session.start()
+    runner = window._play_runner
+    runner.task = task
+    runner.session.start()
 
-    assert not window._poll_play()
-    assert window._play_session.phase is PlayPhase.IDLE
-    assert window._play_task is None
+    assert not runner.poll()
+    assert runner.session.phase is PlayPhase.IDLE
+    assert runner.task is None
     assert not window._shell_state.crash_unread

@@ -102,3 +102,119 @@ class TestFreeSize:
         report = space.SpaceReport(free_bytes=None, verdict=space.SpaceVerdict.UNKNOWN)
 
         assert report.free_size == "—"
+
+
+class TestTickFraction:
+    def test_the_tick_sits_at_minimum_over_recommended(self) -> None:
+        assert space.tick_fraction() == pytest.approx(
+            space.MINIMUM_FREE_BYTES / space.RECOMMENDED_FREE_BYTES
+        )
+
+
+class TestCandidateVolumes:
+    """The install view offers one chip per candidate volume."""
+
+    @staticmethod
+    def _write_mounts(tmp_path: Path, lines: list[str]) -> Path:
+        path = tmp_path / "mounts"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return path
+
+    def test_home_volume_first_then_removable_drives(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        data = tmp_path / "mnt" / "data"
+        home.mkdir(parents=True)
+        data.mkdir(parents=True)
+        mounts = self._write_mounts(
+            tmp_path,
+            [
+                f"/dev/sda1 {tmp_path} ext4 rw 0 0",  # root filesystem, holds home
+                "proc /proc proc rw 0 0",  # virtual, excluded
+                "tmpfs /run tmpfs rw 0 0",  # virtual, excluded
+                f"/dev/sdb1 {data} ext4 rw 0 0",  # secondary drive
+                "server:/share /mnt/nix nfs rw 0 0",  # not on disk, dropped
+            ],
+        )
+        monkeypatch.setattr(space, "_REMOVABLE_PREFIXES", (str(tmp_path / "mnt"),))
+
+        volumes = space.candidate_volumes(mounts_file=mounts, home=home)
+
+        assert [volume.mount for volume in volumes] == [tmp_path, data]
+
+    def test_longest_prefix_wins_for_the_home_volume(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        home.mkdir(parents=True)
+        mounts = self._write_mounts(
+            tmp_path,
+            [
+                f"/dev/sda1 {tmp_path} ext4 rw 0 0",
+                f"/dev/sdb1 {home} ext4 rw 0 0",
+            ],
+        )
+
+        volumes = space.candidate_volumes(mounts_file=mounts, home=home)
+
+        assert [volume.mount for volume in volumes] == [home]
+
+    def test_same_device_keeps_the_shortest_mount_point(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        second = tmp_path / "mnt" / "data"
+        home.mkdir(parents=True)
+        second.mkdir(parents=True)
+        mounts = self._write_mounts(
+            tmp_path,
+            [
+                f"/dev/sda1 {tmp_path} ext4 rw 0 0",
+                f"/dev/sda1 {second} ext4 rw 0 0",  # bind mount of the same device
+            ],
+        )
+        monkeypatch.setattr(space, "_REMOVABLE_PREFIXES", ())
+
+        volumes = space.candidate_volumes(mounts_file=mounts, home=home)
+
+        assert [volume.mount for volume in volumes] == [tmp_path]
+
+    def test_mount_points_with_spaces_are_unescaped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        data = tmp_path / "mnt" / "my disk"
+        home.mkdir(parents=True)
+        data.mkdir(parents=True)
+        escaped = str(data).replace(" ", r"\040")
+        mounts = self._write_mounts(tmp_path, [f"/dev/sdb1 {escaped} ext4 rw 0 0"])
+        monkeypatch.setattr(space, "_REMOVABLE_PREFIXES", (str(tmp_path / "mnt"),))
+
+        volumes = space.candidate_volumes(mounts_file=mounts, home=home)
+
+        assert [volume.mount for volume in volumes] == [data]
+
+    def test_unreadable_mount_gets_an_unknown_verdict(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        home.mkdir(parents=True)
+        mounts = self._write_mounts(tmp_path, [f"/dev/sda1 {tmp_path} ext4 rw 0 0"])
+        monkeypatch.setattr(space, "_REMOVABLE_PREFIXES", ())
+
+        def failing_disk_usage(_path: str | Path) -> tuple[int, int, int]:
+            raise OSError("volume déconnecté")
+
+        monkeypatch.setattr(space.shutil, "disk_usage", failing_disk_usage)
+
+        volumes = space.candidate_volumes(mounts_file=mounts, home=home)
+
+        assert len(volumes) == 1
+        assert volumes[0].free_bytes is None
+        assert volumes[0].verdict is space.SpaceVerdict.UNKNOWN
+
+    def test_missing_mounts_file_yields_nothing(self, tmp_path: Path) -> None:
+        volumes = space.candidate_volumes(mounts_file=tmp_path / "absent", home=tmp_path / "home")
+
+        assert volumes == ()

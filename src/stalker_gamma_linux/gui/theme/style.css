@@ -886,6 +886,8 @@ progressbar.gauge-error > trough > progress {
   background-color: @rad_tint;
   border: 1px solid @rad_bright;
   color: @rad_bright;
+  /* The running phase number blinks (design: "running=lime number blinking"). */
+  animation: blink 1s steps(2) infinite;
 }
 
 .number-badge.done {
@@ -1024,6 +1026,26 @@ switch.toggle slider {
   padding: 10px 18px;
   font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
   font-weight: 600;
+}
+
+/* Install view: the white tick on the space gauge (the 160 GiB minimum on
+ * the free/RECOMMENDED scale), the monospace install path, and the live
+ * detail line of the running phase ("mod 213 / 412"). */
+.gauge-tick {
+  min-width: 2px;
+  background-color: @ink;
+  border-radius: 1px;
+}
+
+.path-label {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 13px;
+}
+
+.phase-live {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 12.5px;
+  color: @rad_bright;
 }
 
 /* -- Keyboard focus -------------------------------------------------------------------------- */

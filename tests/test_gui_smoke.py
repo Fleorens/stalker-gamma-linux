@@ -81,6 +81,12 @@ def _progress_page(task: BackgroundTask):  # type: ignore[no-untyped-def]
     )
 
 
+def _task_panel(task: BackgroundTask, **kwargs):  # type: ignore[no-untyped-def]
+    from stalker_gamma_linux.gui.windows.task_panel import TaskPanel
+
+    return TaskPanel(task=task, **kwargs)
+
+
 def _burst(task: BackgroundTask, count: int) -> None:
     for i in range(count):
         task.events.put(ReporterEvent("progress", f"ligne {i}"))
@@ -170,26 +176,19 @@ def test_fenetre_principale(window) -> None:  # type: ignore[no-untyped-def]
     assert window.get_title()
 
 
-def test_dialog_installation(window) -> None:  # type: ignore[no-untyped-def]
-    from stalker_gamma_linux.gui.windows.install_dialog import InstallDialog
-
-    dialog = InstallDialog(
-        parent_window=window,
-        preferences=prefs.Preferences(),
-        on_confirmed=lambda _p: None,
-        on_show_diagnostic=lambda: None,
-    )
+def test_vue_installation(window) -> None:  # type: ignore[no-untyped-def]
+    view = window._install_view
 
     # Le sondage des prérequis n'a pas encore rendu : on ne doit surtout pas
     # pouvoir lancer 146 Gio de téléchargement dans cet état.
-    assert not dialog._confirm.get_sensitive()
+    assert not view._start_button.get_sensitive()
 
 
-def test_la_jauge_du_dialog_porte_le_verdict(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_la_jauge_de_la_vue_porte_le_verdict(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """« 143 Gio libres » et « 160 Gio requis » obligeaient à faire la soustraction."""
+    from stalker_gamma_linux import state
     from stalker_gamma_linux.gui import space
-    from stalker_gamma_linux.gui.windows import install_dialog as module
-    from stalker_gamma_linux.gui.windows.install_dialog import InstallDialog
+    from stalker_gamma_linux.gui.windows.views import install as module
 
     monkeypatch.setattr(
         module.space,
@@ -198,12 +197,54 @@ def test_la_jauge_du_dialog_porte_le_verdict(window, monkeypatch) -> None:  # ty
             free_bytes=10 * 1024**3, verdict=space.SpaceVerdict.INSUFFICIENT
         ),
     )
-    dialog = InstallDialog(
-        parent_window=window, preferences=prefs.Preferences(), on_confirmed=lambda _p: None
-    )
+    view = window._install_view
+    view.show_state(prefs.Preferences(), state.InstallState())
 
-    assert "gauge-error" in dialog._space_gauge.get_css_classes()
-    assert dialog._space_gauge.get_fraction() < 0.1
+    assert "tone-error" in view._gauge.get_css_classes()
+    assert view._gauge.get_fraction() < 0.1
+    assert view._start_button.get_label() == "NOT ENOUGH SPACE"
+    assert not view._start_button.get_sensitive()
+
+
+def test_install_running_card_folds_events_into_the_timeline(window) -> None:  # type: ignore[no-untyped-def]
+    """The running card drives the phase timeline from the engine events.
+
+    Regression guard: `Timeline` is immutable — dropping the timeline `apply`
+    returns (instead of re-binding it) leaves the card stuck at 0%.
+    """
+    import queue
+    import threading
+
+    from stalker_gamma_linux.gui import jobs
+    from stalker_gamma_linux.gui.worker import WorkerEvent
+
+    def blocked(_events: queue.Queue[WorkerEvent], cancel: threading.Event) -> int:
+        cancel.wait(timeout=10)
+        return 0
+
+    view = window._install_view
+    job = jobs.Job(
+        title="Installation",
+        run=blocked,
+        cancellable=True,
+        phase_labels=jobs.install_phase_labels(shortcut=False, steam=False),
+    )
+    window._start_install_job(job)
+    task, panel = view._task, view._panel
+    assert task is not None and panel is not None
+
+    task.events.put(ReporterEvent("skip", "Anomaly (base game)", index="1/5"))
+    task.events.put(ReporterEvent("step", "G.A.M.M.A modpack", index="2/5"))
+    task.events.put(ReporterEvent("progress", "downloading ModDB archives 37/340"))
+    panel._on_poll()
+
+    # One settled phase plus half credit for the running one, over five phases.
+    assert view._percent_label.get_label() == "30%"
+    badge, detail, _status, number = view._phase_widgets[1]
+    assert "running" in badge.get_css_classes()
+    assert number == 2
+    assert detail.get_label() == "downloading ModDB archives 37/340"
+    task.cancel()
 
 
 def test_dialog_preferences(window) -> None:  # type: ignore[no-untyped-def]
@@ -281,7 +322,7 @@ def test_vue_progression_pipeline() -> None:
         phase_labels=("Anomaly", "Modpack"),
     )
 
-    assert not page._error_banner.get_visible()
+    assert not page._panel.banner.get_visible()
 
 
 def test_vue_progression_affiche_le_bandeau_derreur() -> None:
@@ -296,13 +337,13 @@ def test_vue_progression_affiche_le_bandeau_derreur() -> None:
         phase_labels=("Anomaly",),
     )
 
-    page._show_error("libunrar manquant", "sudo dnf install unrar")
+    page._panel._show_error("libunrar manquant", "sudo dnf install unrar")
 
-    assert page._error_banner.get_visible()
-    assert "libunrar" in page._error_title.get_label()
-    assert "dnf" in page._error_hint.get_label()
+    assert page._panel.banner.get_visible()
+    assert "libunrar" in page._panel._error_title.get_label()
+    assert "dnf" in page._panel._error_hint.get_label()
     # Pas d'URL dans ce remède : le bouton « Ouvrir la page » reste caché.
-    assert not page._error_open.get_visible()
+    assert not page._panel._error_open.get_visible()
 
 
 def test_vue_progression_propose_douvrir_lurl_du_remede() -> None:
@@ -316,13 +357,13 @@ def test_vue_progression_propose_douvrir_lurl_du_remede() -> None:
         on_finished=lambda _code: None,
     )
 
-    page._show_error(
+    page._panel._show_error(
         "gamma-launcher full-install a échoué",
         "ouvre https://www.moddb.com/mods/stalker-anomaly/addons/boomsticks puis dépose le fichier",
     )
 
-    assert page._error_open.get_visible()
-    assert page._error_url == "https://www.moddb.com/mods/stalker-anomaly/addons/boomsticks"
+    assert page._panel._error_open.get_visible()
+    assert page._panel._error_url == "https://www.moddb.com/mods/stalker-anomaly/addons/boomsticks"
 
 
 def test_vue_progression_session_sans_timeline() -> None:
@@ -365,7 +406,7 @@ def test_import_adopte_une_install_et_bascule_la_cible(window, tmp_path) -> None
     target = tmp_path / "adopted"
 
     adoption = adopt.plan(adopt.discover(source), target)
-    window._on_import_confirmed(None, "import", adoption)
+    window._install_view._on_import_confirmed(None, "import", adoption)
 
     assert window._preferences.install_path == target
     assert state.load_state(target).gamma
@@ -382,26 +423,30 @@ def test_import_annule_ne_touche_a_rien(window, tmp_path) -> None:  # type: igno
     target = tmp_path / "adopted"
 
     adoption = adopt.plan(adopt.discover(source), target)
-    window._on_import_confirmed(None, "cancel", adoption)
+    window._install_view._on_import_confirmed(None, "cancel", adoption)
 
     assert not target.exists()
     assert not state.load_state(target).gamma
 
 
 # -- console : réactivité pendant les rafales, mémoire bornée ----------------
+#
+# Ces tests gardent le mécanisme réutilisable (`gui.windows.task_panel`) :
+# budget par tick, plafond du tampon, suivi du bas — utilisé par la page
+# progression héritée ET par la vue d'installation v3.
 
 
 def test_console_ne_defile_quune_fois_par_tick() -> None:
     """Le `scroll_to_mark` par ligne forçait GTK à revalider la géométrie à chaque insertion."""
-    page = _progress_page(_blocked_task())
+    panel = _task_panel(_blocked_task())
 
-    page._append_log("une ligne")
+    panel._append_log("une ligne")
     # Défilement seulement demandé : c'est `_on_poll` qui le consomme, après le drainage.
-    assert page._scroll_pending
+    assert panel._scroll_pending
 
-    page._on_poll()
+    panel._on_poll()
 
-    assert not page._scroll_pending
+    assert not panel._scroll_pending
 
 
 def test_console_recale_la_vue_sur_le_bas() -> None:
@@ -411,10 +456,10 @@ def test_console_recale_la_vue_sur_le_bas() -> None:
     des dizaines de lignes au-dessus de la dernière, `upper` continuant de
     grandir après le défilement.
     """
-    page = _progress_page(_blocked_task())
+    panel = _task_panel(_blocked_task())
     adjustment = Gtk.Adjustment(value=0, lower=0, upper=1000, page_size=100)
 
-    page._pin_console_to_bottom(adjustment)
+    panel._pin_console_to_bottom(adjustment)
 
     assert adjustment.get_value() == 900
 
@@ -427,49 +472,49 @@ def test_console_ne_defile_pas_quand_tout_tient_dans_la_vue() -> None:
     sous son propre contenu (ajustement à 0, vue affichée à partir de 96 px),
     et la console paraissait vide.
     """
-    page = _progress_page(_blocked_task())
+    panel = _task_panel(_blocked_task())
     adjustment = Gtk.Adjustment(value=0, lower=0, upper=200, page_size=200)
 
-    page._pin_console_to_bottom(adjustment)
+    panel._pin_console_to_bottom(adjustment)
 
     assert adjustment.get_value() == 0
 
 
 def test_console_respecte_le_budget_par_tick() -> None:
     """Une rafale ne doit pas monopoliser la boucle principale : le clic « Annuler » doit passer."""
-    from stalker_gamma_linux.gui.windows import progress_view
+    from stalker_gamma_linux.gui.windows import task_panel
 
     task = _blocked_task()
-    page = _progress_page(task)
+    panel = _task_panel(task)
     _burst(task, 10_000)
 
-    page._on_poll()
+    panel._on_poll()
 
     # Toute la queue est sortie (c'est gratuit), mais un seul budget est rendu.
     assert task.events.empty()
-    assert len(page._backlog) == 10_000 - progress_view._POLL_EVENT_BUDGET
+    assert len(panel._backlog) == 10_000 - task_panel._POLL_EVENT_BUDGET
 
 
 def test_console_encaisse_dix_mille_evenements_sans_rien_perdre() -> None:
     """10 000 événements : tampon sous le plafond, et pas un événement perdu en route."""
-    from stalker_gamma_linux.gui.windows import progress_view
+    from stalker_gamma_linux.gui.windows import task_panel
 
     task = _blocked_task()
-    page = _progress_page(task)
+    panel = _task_panel(task)
 
     rendered: list[str] = []
-    append = page._append_log
+    append = panel._append_log
 
     def spy(message: str) -> None:
         rendered.append(message)
         append(message)
 
-    page._append_log = spy  # type: ignore[method-assign]
+    panel._append_log = spy  # type: ignore[method-assign]
 
     _burst(task, 10_000)
     ticks = 0
-    while page._backlog or not task.events.empty():
-        page._on_poll()
+    while panel._backlog or not task.events.empty():
+        panel._on_poll()
         ticks += 1
         assert ticks <= 10_000, "le drainage n'avance pas"
 
@@ -477,46 +522,45 @@ def test_console_encaisse_dix_mille_evenements_sans_rien_perdre() -> None:
     assert rendered[0] == "ligne 0"
     assert rendered[-1] == "ligne 9999"
     # Étalé sur plusieurs tours de boucle, pas rendu d'un bloc.
-    assert ticks == 10_000 // progress_view._POLL_EVENT_BUDGET
+    assert ticks == 10_000 // task_panel._POLL_EVENT_BUDGET
     assert (
-        page._log_buffer.get_line_count()
-        <= progress_view._LOG_MAX_LINES + progress_view._LOG_TRIM_CHUNK + 1
+        panel._log_buffer.get_line_count()
+        <= task_panel._LOG_MAX_LINES + task_panel._LOG_TRIM_CHUNK + 1
     )
     # La console suit toujours la fin : la dernière ligne est bien dans le tampon.
-    start, end = page._log_buffer.get_bounds()
-    assert "ligne 9999" in page._log_buffer.get_text(start, end, False)
+    start, end = panel._log_buffer.get_bounds()
+    assert "ligne 9999" in panel._log_buffer.get_text(start, end, False)
 
 
 def test_fin_de_tache_pas_coincee_derriere_une_rafale() -> None:
     """`DoneEvent` derrière 10 000 lignes : traité au tick où il arrive, pas 50 ticks plus tard."""
-    from stalker_gamma_linux.gui.windows import progress_view
+    from stalker_gamma_linux.gui.windows import task_panel
 
     codes: list[int] = []
     task = _blocked_task()
-    page = _progress_page(task)
-    page._on_finished = codes.append
+    panel = _task_panel(task, on_finished=codes.append)
     lines = 0
-    append = page._append_log
+    append = panel._append_log
 
     def spy(message: str) -> None:
         nonlocal lines
         lines += 1
         append(message)
 
-    page._append_log = spy  # type: ignore[method-assign]
+    panel._append_log = spy  # type: ignore[method-assign]
 
     _burst(task, 10_000)
     task.events.put(DoneEvent(0))
 
-    assert page._on_poll() is False
-    assert page._finished
+    assert panel._on_poll() is False
+    assert panel.finished
     assert codes == [0]
-    assert not page._backlog
+    assert not panel._backlog
     # Soldé sans réinsérer les 10 000 lignes : seules celles qui survivent au
     # plafond sont écrites, les autres seraient supprimées dans la foulée.
-    assert lines <= progress_view._LOG_MAX_LINES
-    start, end = page._log_buffer.get_bounds()
-    text = page._log_buffer.get_text(start, end, False)
+    assert lines <= task_panel._LOG_MAX_LINES
+    start, end = panel._log_buffer.get_bounds()
+    text = panel._log_buffer.get_text(start, end, False)
     assert "ligne 9999" in text
     assert "ligne 0\n" not in text
 
@@ -524,12 +568,12 @@ def test_fin_de_tache_pas_coincee_derriere_une_rafale() -> None:
 def test_le_remede_survit_a_une_rafale_qui_le_precede() -> None:
     """L'`error` enfouie sous la rafale porte le remède : son état doit être replié, pas sauté."""
     task = _blocked_task()
-    page = _progress_page(task)
+    panel = _task_panel(task)
     task.events.put(ReporterEvent("error", "libunrar manquant", hint="sudo dnf install unrar"))
     _burst(task, 10_000)
     task.events.put(DoneEvent(1))
 
-    page._on_poll()
+    panel._on_poll()
 
-    assert page._error_banner.get_visible()
-    assert "libunrar" in page._error_title.get_label()
+    assert panel.banner.get_visible()
+    assert "libunrar" in panel._error_title.get_label()

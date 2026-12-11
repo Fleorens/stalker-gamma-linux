@@ -213,6 +213,29 @@ class TestStatusLines:
         assert lines[0].text == "412 mods deployed through Mod Organizer 2"
         assert lines[0].tone is Tone.OK
 
+    def test_mods_line_counts_active_mods_not_the_disk_count(self) -> None:
+        # "Deployed" means active in MO2: disabled mods on disk do not count.
+        lines = status_lines(
+            InstallStats(mod_count=728, active_mod_count=579, version="0.7.0"),
+            SpaceReport(free_bytes=None, verdict=SpaceVerdict.UNKNOWN),
+            prefix_ready=True,
+            update=None,
+        )
+
+        assert lines[0].text == "579 mods deployed through Mod Organizer 2"
+        assert lines[0].tone is Tone.OK
+
+    def test_mods_line_falls_back_to_mod_count_without_an_active_count(self) -> None:
+        lines = status_lines(
+            InstallStats(mod_count=412, active_mod_count=None, version="0.7.0"),
+            SpaceReport(free_bytes=None, verdict=SpaceVerdict.UNKNOWN),
+            prefix_ready=True,
+            update=None,
+        )
+
+        assert lines[0].text == "412 mods deployed through Mod Organizer 2"
+        assert lines[0].tone is Tone.OK
+
     def test_mods_line_is_muted_without_stats(self) -> None:
         lines = status_lines(
             None,

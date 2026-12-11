@@ -123,27 +123,51 @@ def _application() -> Adw.Application:
 
 
 def _demo_window(app: Adw.Application):  # type: ignore[no-untyped-def]
-    """Fenêtre principale dont le sondage affiche l'install de démonstration."""
+    """Main window whose probe shows the demonstration install."""
     from stalker_gamma_linux import updates
     from stalker_gamma_linux.gui import space, stats, summary
     from stalker_gamma_linux.gui.windows.main_window import MainWindow
+    from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult
 
     window = MainWindow(application=app)
-    # Le sondage réel tourne dans un thread et lirait le disque de la machine.
-    # Incrémenter la génération le périme (c'est exactement le garde-fou que la
-    # fenêtre utilise quand l'utilisateur change de disque en cours de sondage),
-    # puis on pousse le résultat qu'aurait donné l'install de démonstration :
-    # préfixe prêt, modpack à jour — la liste de statut complète.
-    window._probe_generation += 1
+    # The real probe runs on a thread and would read this machine's disk.
+    # Invalidate it (the same guard the window uses when the user changes the
+    # disk mid-probe), then push what the demonstration install would have
+    # produced: prefix ready, modpack up to date — the complete status list.
+    window._probe.invalidate()
     window._apply_probe(
-        window._probe_generation,
-        summary.SystemSummary(blocking=()),
-        space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
-        stats.InstallStats(mod_count=DEMO_MODS, active_mod_count=DEMO_ACTIVE_MODS, version="0.7.0"),
-        updates.UpdateCheck(updates.UpdateStatus.UP_TO_DATE),
-        True,
+        ProbeResult(
+            env_summary=summary.SystemSummary(blocking=()),
+            space_report=space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
+            install_stats=stats.InstallStats(
+                mod_count=DEMO_MODS, active_mod_count=DEMO_ACTIVE_MODS, version="0.7.0"
+            ),
+            update_check=updates.UpdateCheck(updates.UpdateStatus.UP_TO_DATE),
+            prefix_ready=True,
+        )
     )
     return window
+
+
+def _demo_space_patches() -> None:
+    """Serve the install view a properly sized machine and a plausible volume list.
+
+    The demonstration target does not exist on this machine, and the real
+    `/proc/mounts` of the machine running the script says nothing about the
+    user's disks: both are patched at module level, which is what the view
+    reads at refresh time.
+    """
+    from stalker_gamma_linux.gui import space
+
+    space.assess = lambda _target: space.SpaceReport(  # type: ignore[assignment]
+        free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK
+    )
+    space.candidate_volumes = lambda **_kwargs: (  # type: ignore[assignment]
+        space.Volume(mount=Path("/"), free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
+        space.Volume(
+            mount=Path("/mnt/games"), free_bytes=931 * 1024**3, verdict=space.SpaceVerdict.OK
+        ),
+    )
 
 
 def _home(app: Adw.Application, destination: Path) -> None:
@@ -151,56 +175,58 @@ def _home(app: Adw.Application, destination: Path) -> None:
 
 
 def _pre_install(app: Adw.Application, destination: Path) -> None:
-    from stalker_gamma_linux.gui import prefs, space
-    from stalker_gamma_linux.gui.windows.install_dialog import InstallDialog
+    """Target state of the INSTALL view: the two cards, fresh install."""
+    from stalker_gamma_linux import state
+    from stalker_gamma_linux.gui import prefs
+    from stalker_gamma_linux.gui.navigation import Screen
 
+    _demo_space_patches()
     window = _demo_window(app)
-    # Le dialog interroge le vrai volume ; la cible de démonstration n'existant
-    # pas, il rendrait « espace insuffisant » sur la capture de documentation.
-    # On lui sert le verdict d'une machine correctement dimensionnée.
-    space.assess = lambda _target: space.SpaceReport(  # type: ignore[assignment]
-        free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK
-    )
-    dialog = InstallDialog(
-        parent_window=window,
-        preferences=prefs.Preferences(install_path=DEMO_ROOT),
-        on_confirmed=lambda _preferences: None,
-        on_show_diagnostic=lambda: None,
-    )
-    dialog.present(window)
-    dialog._probe_generation += 1  # périme le sondage réel, cf. `_home`
-    dialog._apply_prerequisites(dialog._probe_generation, ())
+    view = window._install_view
+    # A fresh install: nothing done yet, both options off — the capture shows
+    # the card as a first-time user meets it.
+    view.show_state(prefs.Preferences(install_path=DEMO_ROOT), state.InstallState())
+    # The prerequisites probe runs on a thread (and would read this machine);
+    # its result is discarded by the generation guard, so apply the
+    # "all present" outcome directly instead.
+    view._probe_generation += 1
+    view._apply_prerequisites(view._probe_generation, ())
+    # Plain `show_screen`, not `_on_navigate`: navigating would start the real
+    # probe thread, whose result could land during the capture.
+    window._shell.show_screen(Screen.INSTALL)
     _capture(window, destination)
 
 
 def _progress(app: Adw.Application, destination: Path) -> None:
+    """Running state of the INSTALL view: mid-install, phases and console."""
     import queue
     import threading
 
     from stalker_gamma_linux.gui import jobs
-    from stalker_gamma_linux.gui.windows.main_window import MainWindow
-    from stalker_gamma_linux.gui.windows.progress_view import ProgressPage
-    from stalker_gamma_linux.gui.worker import BackgroundTask, WorkerEvent
+    from stalker_gamma_linux.gui.navigation import Screen
+    from stalker_gamma_linux.gui.worker import WorkerEvent
 
     def blocked(_events: queue.Queue[WorkerEvent], cancel: threading.Event) -> int:
         cancel.wait(timeout=30)
         return 0
 
-    window = MainWindow(application=app)
-    task = BackgroundTask(blocked)
-    page = ProgressPage(
+    window = _demo_window(app)
+    job = jobs.Job(
         title="Installation",
-        task=task,
+        run=blocked,
         cancellable=True,
-        on_finished=lambda _code: None,
         phase_labels=jobs.install_phase_labels(shortcut=False, steam=False),
     )
-    window._shell.show_task(page)
-
+    window._start_install_job(job)
+    view = window._install_view
+    task, panel = view._task, view._panel
+    if task is None or panel is None:
+        raise RuntimeError("the install view did not start the task")
     for event in _DEMO_PROGRESS:
         task.events.put(event)
     for _ in range(4):
-        page._on_poll()
+        panel._on_poll()
+    window._shell.show_screen(Screen.INSTALL)
     _capture(window, destination)
     task.cancel()
 

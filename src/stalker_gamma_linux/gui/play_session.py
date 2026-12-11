@@ -236,10 +236,16 @@ def launch_steps(current: LaunchStep) -> tuple[LaunchStepInfo, ...]:
 
 
 def _mods_line(stats: InstallStats | None) -> StatusLine:
-    if stats is None or stats.mod_count is None:
+    # "Deployed" means *active* in MO2: a mod present on disk but disabled in
+    # the modlist is not deployed. `active_mod_count` falls back to the raw
+    # count when the modlist cannot be read.
+    count: int | None = None
+    if stats is not None:
+        count = stats.active_mod_count if stats.active_mod_count is not None else stats.mod_count
+    if count is None:
         return StatusLine(_("No modpack deployed yet"), Tone.MUTED)
     return StatusLine(
-        _("{count} mods deployed through Mod Organizer 2").format(count=stats.mod_count),
+        _("{count} mods deployed through Mod Organizer 2").format(count=count),
         Tone.OK,
     )
 
