@@ -28,7 +28,6 @@ from stalker_gamma_linux.environment.plan import (  # noqa: E402
 )
 from stalker_gamma_linux.environment.report import DEFAULT_INSTALL_TARGET  # noqa: E402
 from stalker_gamma_linux.gui.summary import summarize  # noqa: E402
-from stalker_gamma_linux.gui.windows.background import content_backdrop  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
 from stalker_gamma_linux.report_bundle import build_bundle  # noqa: E402
 
@@ -87,7 +86,11 @@ class DoctorPage(Adw.NavigationPage):
             tooltip_text=_("Save a diagnostic report to attach to an issue"),
         )
         self._report_button.connect("clicked", lambda _b: self._save_report())
-        header_bar = Adw.HeaderBar()
+        # A plain toolbar under the shell header: the window buttons belong to
+        # the shell's own header bar, so this one must not draw them twice.
+        header_bar = Adw.HeaderBar(
+            show_start_title_buttons=False, show_end_title_buttons=False, show_title=False
+        )
         header_bar.pack_end(self._refresh_button)
         header_bar.pack_end(self._report_button)
 
@@ -96,7 +99,7 @@ class DoctorPage(Adw.NavigationPage):
         toolbar_view.set_content(self._stack)
         toolbar_view.add_css_class("over-artwork")
 
-        super().__init__(title=_("Diagnostic"), child=content_backdrop(toolbar_view))
+        super().__init__(title=_("Diagnostic"), child=toolbar_view)
 
         self._start_refresh()
 

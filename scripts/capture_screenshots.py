@@ -52,6 +52,9 @@ DEMO_ACTIVE_MODS = 579
 SIZE = (1060, 720)
 _MAP_TIMEOUT_SECONDS = 5.0
 _SETTLE_ITERATIONS = 400
+# A mapped window can still snapshot empty under offscreen rendering; retrying
+# with more pumping settles it (observed: ~50% of runs needed a retry).
+_SNAPSHOT_ATTEMPTS = 5
 
 
 def _pump(iterations: int) -> None:
@@ -71,12 +74,19 @@ def _capture(window: Gtk.Window, destination: Path) -> None:
     deadline = time.monotonic() + _MAP_TIMEOUT_SECONDS
     while time.monotonic() < deadline and not window.get_mapped():
         _pump(1)
-    _pump(_SETTLE_ITERATIONS)
 
-    paintable = Gtk.WidgetPaintable.new(window)
-    snapshot = Gtk.Snapshot()
-    paintable.snapshot(snapshot, *SIZE)
-    node = snapshot.to_node()
+    # The window reports as mapped before its draw tree is fully ready: the
+    # snapshot can come back empty. Pump and re-snapshot until something is
+    # drawn, then render.
+    node = None
+    for _attempt in range(_SNAPSHOT_ATTEMPTS):
+        _pump(_SETTLE_ITERATIONS)
+        paintable = Gtk.WidgetPaintable.new(window)
+        snapshot = Gtk.Snapshot()
+        paintable.snapshot(snapshot, *SIZE)
+        node = snapshot.to_node()
+        if node is not None:
+            break
     if node is None:
         raise RuntimeError(f"rien à rendre pour {destination.name}")
 
@@ -181,7 +191,7 @@ def _progress(app: Adw.Application, destination: Path) -> None:
         on_finished=lambda _code: None,
         phase_labels=jobs.install_phase_labels(shortcut=False, steam=False),
     )
-    window._nav_view.push(page)
+    window._shell.show_task(page)
 
     for event in _DEMO_PROGRESS:
         task.events.put(event)
@@ -193,6 +203,7 @@ def _progress(app: Adw.Application, destination: Path) -> None:
 
 def _doctor(app: Adw.Application, destination: Path) -> None:
     from stalker_gamma_linux import doctor
+    from stalker_gamma_linux.gui.navigation import Screen
     from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage
     from stalker_gamma_linux.gui.windows.main_window import MainWindow
 
@@ -204,7 +215,8 @@ def _doctor(app: Adw.Application, destination: Path) -> None:
         on_backup=lambda: None,
         on_restore=lambda _identifier: None,
     )
-    window._nav_view.push(page)
+    window._shell.add_view(Screen.DIAGNOSTIC, page)
+    window._shell.show(Screen.DIAGNOSTIC)
     # La collecte réelle tourne dans un thread et n'aboutirait jamais sans
     # boucle GTK : on la joue ici, sur la machine courante.
     page._apply_report(doctor.build_full_report(DEMO_ROOT))

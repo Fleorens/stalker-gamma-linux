@@ -182,6 +182,16 @@ window.background {
   background-position: center 42%;
 }
 
+/* The two artworks. The url() resolves next to this file (the stylesheet is
+ * loaded from its path): gui/theme/ -> ../../assets/ is the package assets. */
+.window-artwork-sharp {
+  background-image: url("../../assets/background.jpg");
+}
+
+.window-artwork-blur {
+  background-image: url("../../assets/background-blur.jpg");
+}
+
 /* -- Identity: title bar signature ----------------------------------------------- */
 
 .wordmark {

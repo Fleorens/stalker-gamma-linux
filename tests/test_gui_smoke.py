@@ -128,17 +128,6 @@ def test_artwork_manquant_ne_casse_pas_lecran() -> None:
     assert theme.texture("il-ny-a-pas-cet-asset.jpg") is None
 
 
-def test_puce_de_statut_rend_un_verdict() -> None:
-    from stalker_gamma_linux.gui.summary import SystemSummary
-    from stalker_gamma_linux.gui.windows.status_pill import StatusPill
-
-    pill = StatusPill(on_clicked=lambda: None)
-    pill.show_summary(SystemSummary(blocking=("7z",)))
-
-    assert "chip-warn" in pill.get_css_classes()
-    assert "7z" in pill._label.get_label()
-
-
 def test_tuiles_de_laccueil_affichent_le_sondage() -> None:
     """Espace disque, mods et version : les trois chiffres arrivent d'un thread."""
     from stalker_gamma_linux.gui import space, stats, viewmodel

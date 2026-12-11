@@ -36,7 +36,6 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE  # noqa: E402
 from stalker_gamma_linux.gui import phases  # noqa: E402
 from stalker_gamma_linux.gui.format import first_url, format_duration  # noqa: E402
-from stalker_gamma_linux.gui.windows.background import content_backdrop  # noqa: E402
 from stalker_gamma_linux.gui.worker import (  # noqa: E402
     BackgroundTask,
     DoneEvent,
@@ -212,13 +211,10 @@ class ProgressPage(Adw.NavigationPage):
         clamp = Adw.Clamp(child=content, maximum_size=760)
         scroller = Gtk.ScrolledWindow(child=clamp, vexpand=True)
 
-        header_bar = Adw.HeaderBar()
-        toolbar_view = Adw.ToolbarView()
-        toolbar_view.add_top_bar(header_bar)
-        toolbar_view.set_content(scroller)
-        toolbar_view.add_css_class("over-artwork")
-
-        super().__init__(title=title, child=content_backdrop(toolbar_view), can_pop=False)
+        # The shell draws the artwork and the header behind this page: no
+        # backdrop and no header bar of its own.
+        scroller.add_css_class("over-artwork")
+        super().__init__(title=title, child=scroller, can_pop=False)
 
         self._render_timeline()
         self._task.start()

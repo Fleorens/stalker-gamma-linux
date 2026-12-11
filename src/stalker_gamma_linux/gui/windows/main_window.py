@@ -1,4 +1,4 @@
-"""Fenêtre principale : un launcher — artwork, héros, gros bouton, statut live.
+"""Fenêtre principale : compose le `Shell`, possède les préférences et le câblage des tâches.
 
 Toute la logique (install/update/play/mo2) reste dans `orchestrator`/
 `mo2.session`, et les sept branchements vers elle sont décrits dans
@@ -7,14 +7,18 @@ progression) et pousse ces `Job` dans un `gui.worker.BackgroundTask` (hors du
 fil GTK). Le sondage d'environnement, d'espace disque et de mods tourne dans
 un thread au démarrage et à chaque retour de tâche.
 
-Mise en page : l'artwork occupe tout le fond, l'état du système est en barre
-de titre, et le bas de la fenêtre est un « pont » — identité et chiffres à
-gauche, actions à droite, séparés de l'image par un filet lumineux. C'est la
-grammaire d'un launcher de jeu, pas celle d'une fenêtre de préférences.
+Mise en page (GUI v3, T23) : le contenu de la fenêtre est un
+`Adw.ToastOverlay` autour du `Shell`, qui dessine l'artwork, l'en-tête (logo,
+liens de navigation, pastille de statut) et la pile de vues. Cette fenêtre
+décide ce que fait un clic de navigation (`_on_navigate`) et pousse l'état
+dans le shell (`_shell_state`, `set_missing_prerequisites`). Les vues non
+reportées sont des placeholders transitoires
+(`gui/windows/views/placeholders.py`).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -30,13 +34,14 @@ from stalker_gamma_linux import adopt, uninstall, updates  # noqa: E402
 from stalker_gamma_linux.environment.report import build_report  # noqa: E402
 from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE  # noqa: E402
 from stalker_gamma_linux.gui import jobs, prefs, space, stats, summary, viewmodel  # noqa: E402
-from stalker_gamma_linux.gui.windows.background import hero_backdrop  # noqa: E402
+from stalker_gamma_linux.gui.navigation import Screen, ShellState  # noqa: E402
 from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage  # noqa: E402
 from stalker_gamma_linux.gui.windows.hero import HeroBox  # noqa: E402
 from stalker_gamma_linux.gui.windows.install_dialog import InstallDialog  # noqa: E402
 from stalker_gamma_linux.gui.windows.preferences import PreferencesDialog  # noqa: E402
 from stalker_gamma_linux.gui.windows.progress_view import ProgressPage  # noqa: E402
-from stalker_gamma_linux.gui.windows.status_pill import StatusPill  # noqa: E402
+from stalker_gamma_linux.gui.windows.shell import Shell  # noqa: E402
+from stalker_gamma_linux.gui.windows.views import placeholders  # noqa: E402
 from stalker_gamma_linux.gui.worker import BackgroundTask  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
 from stalker_gamma_linux.mo2.paths import Mo2Paths  # noqa: E402
@@ -69,10 +74,12 @@ class MainWindow(Adw.ApplicationWindow):
         # donc qu'au retour d'un `play`, là où l'utilisateur le cherche, et pas
         # en permanence comme une invitation à chercher un problème.
         self._played_this_session = False
+        self._job_running = False
+        self._shell_state = ShellState()
 
+        self._shell = Shell(on_navigate=self._on_navigate)
         self._toast_overlay = Adw.ToastOverlay()
-        self._nav_view = Adw.NavigationView()
-        self._toast_overlay.set_child(self._nav_view)
+        self._toast_overlay.set_child(self._shell)
         self.set_content(self._toast_overlay)
 
         self._update_action = self._add_action("check-update", self._on_check_update)
@@ -82,59 +89,79 @@ class MainWindow(Adw.ApplicationWindow):
         self._add_action("show-about", self._on_show_about)
         self._add_action("uninstall", self._on_uninstall)
 
-        self._nav_view.push(self._build_main_page())
+        self._build_views()
+        self._shell.show(Screen.PLAY)
         self._refresh_status()
 
     # -- construction ----------------------------------------------------
 
-    def _add_action(
-        self, name: str, handler: Callable[[Gio.SimpleAction, None], None]
-    ) -> Gio.SimpleAction:
+    def _add_action(self, name: str, handler: Callable[[], None]) -> Gio.SimpleAction:
         action = Gio.SimpleAction.new(name, None)
-        action.connect("activate", handler)
+        # Le signal remet (action, paramètre) ; les handlers et les boutons des
+        # vues parlent tous en callables sans argument — l'adaptateur vit ici.
+        action.connect("activate", lambda _action, _param: handler())
         self.add_action(action)
         return action
 
-    @staticmethod
-    def _wordmark() -> Gtk.Widget:
-        """Signature discrète en barre de titre — deux labels, aucun markup.
+    def _build_views(self) -> None:
+        """Une vue par `Screen` ; seule Play est portée, les autres sont des placeholders.
 
-        Deux `Gtk.Label` plutôt qu'un seul en Pango markup : le markup est un
-        format à balises, et prendre l'habitude de l'employer pour de la
-        décoration finit par le faire employer avec du texte qu'on ne contrôle
-        pas (un chemin, un nom de mod). Ici, rien à échapper — il n'y a rien à
-        interpréter.
+        DIAGNOSTIC commence par une boîte vide : `_shell.show` lève sans vue,
+        et le vrai `DoctorPage` est reconstruit à chaque visite (`_show_diagnostic`).
         """
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        accent = Gtk.Label(label="GAMMA")
-        accent.add_css_class("wordmark")
-        accent.add_css_class("wordmark-accent")
-        suffix = Gtk.Label(label="LINUX")
-        suffix.add_css_class("wordmark")
-        box.append(accent)
-        box.append(suffix)
-        return box
+        self._shell.add_view(Screen.PLAY, self._build_play_view())
+        self._shell.add_view(
+            Screen.INSTALL,
+            placeholders.build_install_view(
+                on_install=self._open_install_dialog,
+                on_import=self._on_import_install,
+            ),
+        )
+        self._shell.add_view(Screen.DIAGNOSTIC, Gtk.Box())
+        for screen in (Screen.MODS, Screen.BACKUPS):
+            self._shell.add_view(
+                screen,
+                placeholders.build_redirect_view(screen, on_open_diagnostic=self._show_diagnostic),
+            )
+        self._shell.add_view(
+            Screen.CRASH_REPORT, placeholders.build_crash_view(on_analyze=self._start_postmortem)
+        )
+        self._shell.add_view(
+            Screen.UPDATE,
+            placeholders.build_update_view(
+                on_check=self._on_check_update, on_update=self._confirm_update
+            ),
+        )
+        self._shell.add_view(
+            Screen.SETTINGS,
+            placeholders.build_settings_view(
+                on_preferences=self._on_show_preferences,
+                on_uninstall=self._on_uninstall,
+                on_about=self._on_show_about,
+            ),
+        )
 
-    def _build_header(self) -> Adw.HeaderBar:
-        menu = Gio.Menu()
-        menu.append(_("Check for updates…"), "win.check-update")
-        # Le public de l'import (install GOG/Heroic bloquée, dossier partagé
-        # avec un dual-boot) est précisément celui qui n'ouvre pas de terminal :
-        # la commande CLI seule le laissait hors de portée.
-        menu.append(_("Import an existing install…"), "win.import-install")
-        menu.append(_("Diagnostic"), "win.show-doctor")
-        menu.append(_("Preferences"), "win.show-preferences")
-        menu.append(_("Uninstall…"), "win.uninstall")
-        menu.append(_("About"), "win.show-about")
-        menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True)
+    def _build_play_view(self) -> Gtk.Widget:
+        """La vue Play : héros + actions sur l'artwork du shell, sans backdrop propre."""
+        self._hero = HeroBox()
+        self._hero.set_hexpand(True)
 
-        self._status_pill = StatusPill(on_clicked=self._push_doctor)
+        deck_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=28)
+        deck_row.append(self._hero)
+        deck_row.append(self._build_actions())
 
-        header_bar = Adw.HeaderBar(show_title=False)
-        header_bar.pack_start(self._wordmark())
-        header_bar.pack_end(menu_button)
-        header_bar.pack_end(self._status_pill)
-        return header_bar
+        deck = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        deck.add_css_class("deck")
+        deck.set_margin_start(30)
+        deck.set_margin_end(30)
+        deck.set_margin_bottom(26)
+        deck_row.set_margin_top(20)
+        deck.append(deck_row)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        content.append(Gtk.Box(vexpand=True))  # pousse le deck vers le bas
+        content.append(deck)
+        return content
 
     def _build_actions(self) -> Gtk.Widget:
         self._primary_content = Adw.ButtonContent(
@@ -177,38 +204,17 @@ class MainWindow(Adw.ApplicationWindow):
         button.connect("clicked", lambda _button: handler())
         return button
 
-    def _build_main_page(self) -> Adw.NavigationPage:
-        self._hero = HeroBox()
-        self._hero.set_hexpand(True)
-
-        deck_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=28)
-        deck_row.append(self._hero)
-        deck_row.append(self._build_actions())
-
-        deck = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        deck.add_css_class("deck")
-        deck.set_margin_start(30)
-        deck.set_margin_end(30)
-        deck.set_margin_bottom(26)
-        deck_row.set_margin_top(20)
-        deck.append(deck_row)
-
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        content.append(Gtk.Box(vexpand=True))  # pousse le pont vers le bas
-        content.append(deck)
-
-        toolbar_view = Adw.ToolbarView()
-        toolbar_view.add_top_bar(self._build_header())
-        toolbar_view.set_content(content)
-        toolbar_view.add_css_class("over-artwork")
-
-        return Adw.NavigationPage(
-            title=_("GAMMA Linux Launcher"),
-            tag="main",
-            child=hero_backdrop(toolbar_view),
-        )
-
     # -- état --------------------------------------------------------------
+
+    def _on_navigate(self, screen: Screen) -> None:
+        """Un clic du chrome : changer de vue, sauf si une tâche possède la fenêtre."""
+        if self._job_running:
+            self._show_toast(_("A task is running — wait for it to finish or cancel it."))
+            return
+        if screen is Screen.DIAGNOSTIC:
+            self._show_diagnostic()
+        else:
+            self._shell.show(screen)
 
     def _refresh_status(self) -> None:
         result = viewmodel.load_main_window_state(self._preferences.install_path)
@@ -259,7 +265,10 @@ class MainWindow(Adw.ApplicationWindow):
     ) -> bool:
         if generation != self._probe_generation or self._current_state is None:
             return False  # une analyse plus récente est en route, ne pas écraser
-        self._status_pill.show_summary(env_summary)
+        missing = len(env_summary.blocking)
+        self._shell_state = dataclasses.replace(self._shell_state, missing_prerequisites=missing)
+        self._shell.set_shell_state(self._shell_state)
+        self._shell.set_missing_prerequisites(missing)
         self._hero.show_probe(space_report, install_stats)
         return False
 
@@ -272,18 +281,21 @@ class MainWindow(Adw.ApplicationWindow):
         if self._current_state is not None and self._current_state.is_installed:
             self._start_play()
         else:
-            InstallDialog(
-                parent_window=self,
-                preferences=self._preferences,
-                on_confirmed=self._on_install_confirmed,
-                on_show_diagnostic=self._push_doctor,
-            ).present(self)
+            self._open_install_dialog()
+
+    def _open_install_dialog(self) -> None:
+        InstallDialog(
+            parent_window=self,
+            preferences=self._preferences,
+            on_confirmed=self._on_install_confirmed,
+            on_show_diagnostic=self._show_diagnostic,
+        ).present(self)
 
     def _on_install_confirmed(self, updated: prefs.Preferences) -> None:
         self._preferences = updated
         self._start_install()
 
-    def _on_check_update(self, _action: Gio.SimpleAction, _param: None) -> None:
+    def _on_check_update(self) -> None:
         """Vérifie, et **seulement** ça.
 
         Cette entrée lançait `run_update` — donc un `full-install` complet, qui
@@ -345,7 +357,7 @@ class MainWindow(Adw.ApplicationWindow):
         )
         dialog.present(self)
 
-    def _on_import_install(self, _action: Gio.SimpleAction, _param: None) -> None:
+    def _on_import_install(self) -> None:
         dialog = Gtk.FileDialog(title=_("Choose the folder holding your GAMMA install"))
         dialog.select_folder(self, None, self._on_import_folder_selected)
 
@@ -403,21 +415,27 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.add_response("ok", _("OK"))
         dialog.present(self)
 
-    def _on_show_doctor(self, _action: Gio.SimpleAction, _param: None) -> None:
-        self._push_doctor()
+    def _on_show_doctor(self) -> None:
+        self._show_diagnostic()
 
-    def _push_doctor(self) -> None:
-        self._nav_view.push(
-            DoctorPage(
-                target=self._preferences.install_path,
-                show_toast=self._show_toast,
-                on_verify=self._start_verify,
-                on_backup=self._start_backup,
-                on_restore=self._start_restore,
-            )
+    def _show_diagnostic(self) -> None:
+        """(Re)construit la vue Diagnostic et l'affiche.
+
+        Reconstruite à chaque visite pour que la collecte démarre fraîche ;
+        `add_view` remplace la vue précédente (la boîte vide jusqu'à la
+        première visite).
+        """
+        page = DoctorPage(
+            target=self._preferences.install_path,
+            show_toast=self._show_toast,
+            on_verify=self._start_verify,
+            on_backup=self._start_backup,
+            on_restore=self._start_restore,
         )
+        self._shell.add_view(Screen.DIAGNOSTIC, page)
+        self._shell.show(Screen.DIAGNOSTIC)
 
-    def _on_show_preferences(self, _action: Gio.SimpleAction, _param: None) -> None:
+    def _on_show_preferences(self) -> None:
         PreferencesDialog(
             parent_window=self,
             preferences=self._preferences,
@@ -428,7 +446,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._preferences = updated
         self._refresh_status()
 
-    def _on_show_about(self, _action: Gio.SimpleAction, _param: None) -> None:
+    def _on_show_about(self) -> None:
         about = Adw.AboutDialog(
             application_name=_("GAMMA Linux Launcher"),
             # Sans ça, un utilisateur qui ouvre une issue ne peut pas dire quelle
@@ -446,7 +464,7 @@ class MainWindow(Adw.ApplicationWindow):
         )
         about.present(self)
 
-    def _on_uninstall(self, _action: Gio.SimpleAction, _param: None) -> None:
+    def _on_uninstall(self) -> None:
         """Confirme avant de retirer, en montrant le plan exact.
 
         Réutilise la séparation plan/application de `uninstall` : on affiche
@@ -494,7 +512,8 @@ class MainWindow(Adw.ApplicationWindow):
                 shortcut=self._preferences.create_direct_shortcut,
                 steam=self._preferences.add_to_steam,
                 proton_release=self._preferences.proton_release,
-            )
+            ),
+            install=True,
         )
 
     def _start_update(self) -> None:
@@ -550,15 +569,35 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.present(self)
         return False
 
-    def _push_job(self, job: jobs.Job) -> None:
+    def _push_job(self, job: jobs.Job, *, install: bool = False) -> None:
         page = ProgressPage(
             title=job.title,
             task=BackgroundTask(job.run),
             cancellable=job.cancellable,
-            on_finished=self._on_task_finished,
+            on_finished=self._on_job_finished,
             phase_labels=job.phase_labels,
         )
-        self._nav_view.push(page)
+        self._job_running = True
+        if install:
+            # Le point INSTALL du chrome pulse tant que l'installation tourne.
+            self._shell_state = dataclasses.replace(self._shell_state, install_running=True)
+            self._shell.set_shell_state(self._shell_state)
+        self._shell.show_task(page)
+
+    def _on_job_finished(self, exit_code: int) -> None:
+        """Relâche la fenêtre après une tâche : retour à Play, sauf en cas d'échec.
+
+        Sur tout autre code de sortie, la page de tâche RESTE visible pour que
+        l'utilisateur lise le bandeau d'erreur et la console ; les liens de
+        navigation sont réactivés, à lui de partir. Le widget de tâche n'est
+        pas nettoyé : le prochain `show_task` le remplace.
+        """
+        self._job_running = False
+        self._shell_state = dataclasses.replace(self._shell_state, install_running=False)
+        self._shell.set_shell_state(self._shell_state)
+        if exit_code == 0 or exit_code == CANCELLED_EXIT_CODE:
+            self._shell.show(Screen.PLAY)
+        self._on_task_finished(exit_code)
 
     def _on_task_finished(self, exit_code: int) -> None:
         self._refresh_status()
