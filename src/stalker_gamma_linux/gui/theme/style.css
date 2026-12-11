@@ -752,11 +752,14 @@ progressbar.gauge-error > trough > progress {
   color: @ink_dim;
 }
 
-/* Cards: translucent panel over the artwork, hairline border. */
+/* Cards: translucent panel over the artwork, hairline border, and the
+ * design's inner padding (30px 28px 28px — both install cards carry it in
+ * the prototype; without it the text touches the borders). */
 .card {
   background-color: @card;
   border: 1px solid @line;
   border-radius: 8px;
+  padding: 30px 28px 28px;
 }
 
 /* The recommended card: a 2px lime border, no tag-heavy treatment. */
@@ -880,6 +883,15 @@ progressbar.gauge-error > trough > progress {
 .number-badge.pending {
   border: 1px solid @line_strong;
   color: @ink_faint;
+}
+
+/* Fresh-install step circles: the pending number on the lime tint instead of
+ * the neutral outline (design §2). After `.pending` so it wins at equal
+ * specificity, before running/done so the lime states keep their own look. */
+.number-badge.badge-tint {
+  background-color: @rad_tint;
+  border: none;
+  color: @rad_bright;
 }
 
 .number-badge.running {

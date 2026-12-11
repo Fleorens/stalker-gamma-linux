@@ -436,6 +436,14 @@ def test_import_annule_ne_touche_a_rien(window, tmp_path) -> None:  # type: igno
 # progression héritée ET par la vue d'installation v3.
 
 
+def test_console_does_not_wrap_lines() -> None:
+    """Engine lines are long; mid-token wrapping made them unreadable and
+    uncopyable. The scroller scrolls horizontally instead (design §2)."""
+    panel = _task_panel(_blocked_task())
+
+    assert panel._log_view.get_wrap_mode() == Gtk.WrapMode.NONE
+
+
 def test_console_ne_defile_quune_fois_par_tick() -> None:
     """Le `scroll_to_mark` par ligne forçait GTK à revalider la géométrie à chaque insertion."""
     panel = _task_panel(_blocked_task())

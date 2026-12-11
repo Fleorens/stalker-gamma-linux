@@ -114,19 +114,22 @@ class TaskPanel:
         self._log_end_mark = self._log_buffer.create_mark(
             None, self._log_buffer.get_end_iter(), False
         )
+        # No word wrap (design §2): engine lines are long and mid-token
+        # wrapping makes them unreadable and uncopyable; the scroller's
+        # automatic horizontal scrollbar takes over instead.
         self._log_view = Gtk.TextView(
             buffer=self._log_buffer,
             editable=False,
             cursor_visible=False,
             monospace=True,
-            wrap_mode=Gtk.WrapMode.WORD_CHAR,
+            wrap_mode=Gtk.WrapMode.NONE,
             top_margin=10,
             bottom_margin=10,
             left_margin=12,
             right_margin=12,
         )
         scroller = Gtk.ScrolledWindow(
-            child=self._log_view, min_content_height=min_content_height, vexpand=True
+            child=self._log_view, min_content_height=min_content_height, vexpand=True, hexpand=True
         )
         scroller.add_css_class("console")
         # `scroll_to_mark` alone is not enough to stay glued to the bottom: GTK

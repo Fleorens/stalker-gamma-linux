@@ -72,9 +72,14 @@ class Lamp(Gtk.Box):
 class NumberBadge(Gtk.Label):
     """The numbered step circle of the design: pending outline, running lime, done ✓."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, tinted: bool = False) -> None:
         super().__init__(xalign=0.5, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         self.add_css_class("number-badge")
+        if tinted:
+            # The fresh-install steps put their pending number on the lime tint
+            # instead of the neutral outline (design §2); the class is kept
+            # across state changes, running/done override it in the stylesheet.
+            self.add_css_class("badge-tint")
 
     def set_state(self, state: BadgeState, number: int) -> None:
         """Move the badge to a step state; done shows ✓ instead of the number."""

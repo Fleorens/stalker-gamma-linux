@@ -115,6 +115,21 @@ def test_number_badge_sets_the_state_class_and_label() -> None:
     assert badge.get_label() == "✓"
 
 
+def test_number_badge_tinted_carries_the_tint_class() -> None:
+    """The fresh-install step circles sit on the lime tint (design §2); the
+    neutral ones (import card) carry no tint class."""
+    tinted = NumberBadge(tinted=True)
+    tinted.set_state("pending", 1)
+
+    assert "badge-tint" in tinted.get_css_classes()
+    assert "pending" in tinted.get_css_classes()
+
+    neutral = NumberBadge()
+    neutral.set_state("pending", 1)
+
+    assert "badge-tint" not in neutral.get_css_classes()
+
+
 def test_number_badge_rejects_an_unknown_state() -> None:
     badge = NumberBadge()
 

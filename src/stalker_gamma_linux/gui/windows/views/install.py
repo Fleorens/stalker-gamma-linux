@@ -147,31 +147,50 @@ class InstallView(ContentPage):
 
     # -- target page ----------------------------------------------------------
 
+    # The RECOMMENDED tag overhangs the fresh card's top edge by this much
+    # (design: top:-13px); both cards keep the same top margin so their
+    # borders stay aligned despite the tag.
+    _TAG_OVERHANG = 13
+
     def _build_target_page(self) -> Gtk.Widget:
         columns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
         columns.set_homogeneous(True)
-        columns.append(self._build_fresh_card())
+        columns.set_margin_bottom(26)
+        columns.set_margin_start(26)
+        columns.set_margin_end(26)
+        columns.append(self._build_fresh_column())
         columns.append(self._build_import_card())
         return columns
+
+    def _build_fresh_column(self) -> Gtk.Widget:
+        """The fresh card wrapped so the tag can straddle its top edge.
+
+        The card itself clips its own overflow, so a tag inside it cannot
+        overhang. The overlay is taller than the card by the overhang: the
+        tag (aligned top-left of the overlay) sits half above the card's
+        border, the card half below — the design's straddle, and both cards
+        keep the same top margin, so nothing pushes the left card lower.
+        """
+        card = self._build_fresh_card()
+        card.set_margin_top(self._TAG_OVERHANG)
+        column = Gtk.Overlay()
+        column.set_child(card)
+
+        tag = Gtk.Label(label=_("RECOMMENDED"), xalign=0)
+        tag.add_css_class("tag-recommended")
+        tag.set_halign(Gtk.Align.START)
+        tag.set_valign(Gtk.Align.START)
+        tag.set_margin_start(24)
+        column.add_overlay(tag)
+        column.set_valign(Gtk.Align.START)
+        return column
 
     def _build_fresh_card(self) -> Gtk.Widget:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         card.add_css_class("card")
         card.add_css_class("card-recommended")
-        card.set_margin_top(26)
-        card.set_margin_bottom(26)
-        card.set_margin_start(26)
-        card.set_margin_end(26)
 
-        # The design straddles the tag on the card's top edge; negative margins
-        # are not usable here (the card clips its own overflow), so the tag
-        # sits inside the top of the card instead.
-        tag = Gtk.Label(label=_("RECOMMENDED"), xalign=0)
-        tag.add_css_class("tag-recommended")
-        tag.set_halign(Gtk.Align.START)
-        card.append(tag)
-
-        title = Gtk.Label(label=_("Fresh install"), xalign=0)
+        title = Gtk.Label(label=_("FRESH INSTALL"), xalign=0)
         title.add_css_class("card-title")
         card.append(title)
 
@@ -179,7 +198,7 @@ class InstallView(ContentPage):
         self._step_badges: list[NumberBadge] = []
         for number, label in enumerate(install_view.plan_step_labels(), start=1):
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            badge = NumberBadge()
+            badge = NumberBadge(tinted=True)
             badge.set_state("pending", number)
             name = Gtk.Label(label=label, xalign=0, wrap=True)
             name.set_hexpand(True)
@@ -207,21 +226,24 @@ class InstallView(ContentPage):
         self._chips.set_halign(Gtk.Align.START)
         card.append(self._chips)
 
+        # The path row carries only the path and the free-space verdict (the
+        # design's "path ↔ verdict" row); the picker used to sit in the same
+        # row and squeezed the middle-ellipsized path down to "/… A".
         path_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self._path_label = Gtk.Label(label="", xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._path_label.add_css_class("path-label")
         self._path_label.set_hexpand(True)
         self._verdict_label = Gtk.Label(label="", xalign=1)
         self._verdict_label.set_valign(Gtk.Align.CENTER)
-        choose_button = Gtk.Button(label=_("Choose another directory"))
-        choose_button.add_css_class("flat")
-        choose_button.add_css_class("text-link")
-        choose_button.set_valign(Gtk.Align.CENTER)
-        choose_button.connect("clicked", self._on_choose_target_clicked)
         path_row.append(self._path_label)
         path_row.append(self._verdict_label)
-        path_row.append(choose_button)
         card.append(path_row)
+
+        choose_button = Gtk.Button(label=_("Choose another directory"))
+        choose_button.add_css_class("btn-outline")
+        choose_button.set_halign(Gtk.Align.START)
+        choose_button.connect("clicked", self._on_choose_target_clicked)
+        card.append(choose_button)
 
         gauge_overlay = Gtk.Overlay()
         self._gauge = Gtk.ProgressBar()
@@ -312,11 +334,13 @@ class InstallView(ContentPage):
     def _build_import_card(self) -> Gtk.Widget:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         card.add_css_class("card")
-        card.set_margin_bottom(26)
-        card.set_margin_start(26)
-        card.set_margin_end(26)
+        # Same top margin as the fresh card (inside its overlay): the two
+        # borders stay aligned, and neither card stretches to the window
+        # bottom (design: the grid is `align-items:start`).
+        card.set_margin_top(self._TAG_OVERHANG)
+        card.set_valign(Gtk.Align.START)
 
-        title = Gtk.Label(label=_("Already on disk"), xalign=0)
+        title = Gtk.Label(label=_("ALREADY ON DISK"), xalign=0)
         title.add_css_class("card-title")
         card.append(title)
 
@@ -344,10 +368,8 @@ class InstallView(ContentPage):
         note.add_css_class("dim-label")
         card.append(note)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        card.append(spacer)
-
+        # No spacer: the button follows the note right away (prototype), so
+        # at 1060x720 the card and its button are visible without scrolling.
         choose_folder = Gtk.Button(label=_("CHOOSE FOLDER"))
         choose_folder.add_css_class("btn-outline")
         choose_folder.set_size_request(-1, 46)
