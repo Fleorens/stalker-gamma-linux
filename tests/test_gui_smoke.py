@@ -128,35 +128,42 @@ def test_artwork_manquant_ne_casse_pas_lecran() -> None:
     assert theme.texture("il-ny-a-pas-cet-asset.jpg") is None
 
 
-def test_tuiles_de_laccueil_affichent_le_sondage() -> None:
-    """Espace disque, mods et version : les trois chiffres arrivent d'un thread."""
-    from stalker_gamma_linux.gui import space, stats, viewmodel
-    from stalker_gamma_linux.gui.windows.hero import HeroBox
-
-    hero = HeroBox()
-    hero.show_state(
-        viewmodel.load_main_window_state(Path("/tmp/gamma-inexistant")),
-    )
-    hero.show_probe(
-        space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
-        stats.InstallStats(mod_count=728, active_mod_count=579, version="0.6.0"),
-    )
-
-    assert hero._tiles.mods._value.get_label() == "579 / 728"
-    assert hero._tiles.version._value.get_label() == "0.6.0"
-
-
-def test_la_tuile_despace_avertit_quand_c_est_juste() -> None:
+def test_play_view_draws_status_cta_steps_and_banner() -> None:
+    """The v3 home view draws what the window pushes (T23 slice 3)."""
     from stalker_gamma_linux.gui import space, stats
-    from stalker_gamma_linux.gui.windows.hero import HeroBox
-
-    hero = HeroBox()
-    hero.show_probe(
-        space.SpaceReport(free_bytes=space.MINIMUM_FREE_BYTES, verdict=space.SpaceVerdict.TIGHT),
-        stats.InstallStats(mod_count=0, active_mod_count=0, version="0.6.0"),
+    from stalker_gamma_linux.gui.play_session import (
+        LaunchStep,
+        PlayPhase,
+        launch_steps,
+        status_lines,
     )
+    from stalker_gamma_linux.gui.windows.views.play import PlayView
 
-    assert "tile-value-warn" in hero._tiles.space._value.get_css_classes()
+    view = PlayView(
+        on_play=lambda: None,
+        on_mo2=lambda: None,
+        on_update=lambda: None,
+        on_settings=lambda: None,
+        on_crash=lambda: None,
+    )
+    view.show_status_lines(
+        status_lines(
+            stats.InstallStats(mod_count=728, active_mod_count=579, version="0.7.0"),
+            space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
+            prefix_ready=True,
+            update=None,
+        )
+    )
+    view.show_cta("PLAY GAMMA", phase=PlayPhase.IDLE)
+    view.show_launch_steps(launch_steps(LaunchStep.PROTON))
+    view.set_crash_banner(True)
+    view.set_links_installed(True)
+
+    assert view.cta.get_label() == "PLAY GAMMA"
+    assert view.cta.get_sensitive()
+    assert view._status_box.get_first_child() is not None
+    assert view._steps_box.get_visible()
+    assert view._crash_banner.get_visible()
 
 
 def test_fenetre_principale(window) -> None:  # type: ignore[no-untyped-def]
@@ -220,13 +227,10 @@ def test_vue_diagnostic_avec_verification_integrite() -> None:
     DoctorPage(target=None, show_toast=lambda _t: None, on_verify=lambda _repair: None)
 
 
-def test_bouton_post_mortem_cache_avant_toute_partie(window) -> None:  # type: ignore[no-untyped-def]
-    """« Le jeu a planté ? » n'a de sens qu'au retour d'un `play`.
-
-    Visible en permanence, il inviterait à chercher un problème là où il n'y en
-    a pas — et sur une install fraîche il n'aurait aucun journal à lire.
-    """
-    assert not window._postmortem_button.get_visible()
+def test_crash_banner_starts_hidden(window) -> None:  # type: ignore[no-untyped-def]
+    """The banner waits for a session whose post-mortem finds a problem:
+    before any play, nothing crash-related may be on screen."""
+    assert not window._play_view._crash_banner.get_visible()
 
 
 def test_dialogue_post_mortem_se_construit(window, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

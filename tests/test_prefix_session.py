@@ -197,6 +197,34 @@ class TestPgrepSignals:
         assert session.prefix_in_use(paths) is None
 
 
+class TestGameRunning:
+    """`game_running` ne répond que pour les exécutables du jeu, pas pour MO2."""
+
+    def test_true_when_a_game_pattern_matches(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(system, "which", lambda cmd: "/usr/bin/pgrep")
+        monkeypatch.setattr(system, "run", _fake_run(session._GAME_PATTERNS[0], 999))
+
+        assert session.game_running() is True
+
+    def test_true_for_the_second_game_pattern(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(system, "which", lambda cmd: "/usr/bin/pgrep")
+        monkeypatch.setattr(system, "run", _fake_run(session._GAME_PATTERNS[1], 999))
+
+        assert session.game_running() is True
+
+    def test_false_when_only_mod_organizer_runs(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """MO2 ouvert ne veut pas dire session en cours."""
+        monkeypatch.setattr(system, "which", lambda cmd: "/usr/bin/pgrep")
+        monkeypatch.setattr(system, "run", _fake_run(session._MO2_PATTERN, 555))
+
+        assert session.game_running() is False
+
+    def test_false_when_pgrep_is_absent(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        _no_pgrep(monkeypatch)
+
+        assert session.game_running() is False
+
+
 class TestRequireFree:
     def test_raises_with_pid_and_name_when_busy(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

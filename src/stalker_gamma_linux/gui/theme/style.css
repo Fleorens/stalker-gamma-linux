@@ -36,6 +36,9 @@
 @define-color line_strong rgba(255, 255, 255, 0.25);
 @define-color line_pill rgba(255, 255, 255, 0.12);
 
+/* Pending bullet of the launching steps: 7% white (design handoff). */
+@define-color bullet_pending rgba(255, 255, 255, 0.07);
+
 /* Ink. `ink` is not white: pure white "burns" on this background. */
 @define-color ink #ecebe4;
 @define-color ink_2 #cfcec7;
@@ -615,6 +618,9 @@ progressbar.gauge-error > trough > progress {
 .lamp {
   min-width: 7px;
   min-height: 7px;
+  /* Base bullet: the pending state (Tone.NONE). The `.lamp.tone-*` rules
+   * below are more specific and always win. */
+  background-color: @bullet_pending;
 }
 
 .lamp.tone-ok {
@@ -955,6 +961,32 @@ switch.toggle slider {
   background-color: alpha(@blood_btn, 0.16);
   border: 1px solid @blood_btn;
   border-radius: 8px;
+  padding: 10px 14px;
+}
+
+/* The banner's blinking dot is 8px, one pixel larger than the status lamps. */
+.crash-banner .lamp {
+  min-width: 8px;
+  min-height: 8px;
+}
+
+/* -- Play view (v3) ------------------------------------------------------------------------ */
+
+/* The home column: left-aligned, capped at 640px by the view's clamp, the
+ * design's generous padding around the logo / status / CTA / links stack. */
+.play-column {
+  padding: 28px 56px 32px;
+}
+
+/* Status list: 16px text next to the 7px bullet lamps. */
+.status-text {
+  font-size: 16px;
+}
+
+/* Launching steps: one mono 13px line of bullet + label groups. */
+.launch-steps {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 13px;
 }
 
 /* "RECOMMENDED" tag straddling the card's top edge. */

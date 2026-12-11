@@ -52,8 +52,8 @@ class Shell(Gtk.Overlay):
 
     `on_navigate` is called with the `Screen` when the user clicks a nav link,
     the logo or the status pill. The click does NOT switch the view stack by
-    itself — the window decides (it will call `show(screen)`). Exception: when
-    `on_navigate` is None the click switches directly.
+    itself — the window decides (it will call `show_screen(screen)`). Exception:
+    when `on_navigate` is None the click switches directly.
     """
 
     def __init__(self, *, on_navigate: Callable[[Screen], None] | None = None) -> None:
@@ -180,7 +180,7 @@ class Shell(Gtk.Overlay):
         if self.on_navigate is not None:
             self.on_navigate(screen)
         else:
-            self.show(screen)
+            self.show_screen(screen)
 
     def add_view(self, screen: Screen, widget: Gtk.Widget) -> None:
         """Put `widget` in the view stack under `screen`."""
@@ -195,9 +195,10 @@ class Shell(Gtk.Overlay):
         """Whether a view was added for `screen`."""
         return screen in self._views
 
-    # Overrides `Widget.show()`: the navigation API owns this name (the window
-    # calls `shell.show(screen)`); nothing calls the no-argument `show()` on a shell.
-    def show(self, screen: Screen) -> None:  # type: ignore[override]
+    # NOT named `show`: that would override `Gtk.Widget.show()` (no argument),
+    # which every plain widget inside the shell needs. The navigation API owns
+    # this name instead.
+    def show_screen(self, screen: Screen) -> None:
         """Switch to `screen`: its view, the matching background, the active nav link."""
         if screen not in self._views:
             raise KeyError(f"no view added for screen {screen.name}")

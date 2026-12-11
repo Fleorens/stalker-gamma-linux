@@ -124,6 +124,7 @@ def _application() -> Adw.Application:
 
 def _demo_window(app: Adw.Application):  # type: ignore[no-untyped-def]
     """Fenêtre principale dont le sondage affiche l'install de démonstration."""
+    from stalker_gamma_linux import updates
     from stalker_gamma_linux.gui import space, stats, summary
     from stalker_gamma_linux.gui.windows.main_window import MainWindow
 
@@ -131,13 +132,16 @@ def _demo_window(app: Adw.Application):  # type: ignore[no-untyped-def]
     # Le sondage réel tourne dans un thread et lirait le disque de la machine.
     # Incrémenter la génération le périme (c'est exactement le garde-fou que la
     # fenêtre utilise quand l'utilisateur change de disque en cours de sondage),
-    # puis on pousse le résultat qu'aurait donné l'install de démonstration.
+    # puis on pousse le résultat qu'aurait donné l'install de démonstration :
+    # préfixe prêt, modpack à jour — la liste de statut complète.
     window._probe_generation += 1
     window._apply_probe(
         window._probe_generation,
         summary.SystemSummary(blocking=()),
         space.SpaceReport(free_bytes=493 * 1024**3, verdict=space.SpaceVerdict.OK),
         stats.InstallStats(mod_count=DEMO_MODS, active_mod_count=DEMO_ACTIVE_MODS, version="0.7.0"),
+        updates.UpdateCheck(updates.UpdateStatus.UP_TO_DATE),
+        True,
     )
     return window
 
@@ -216,7 +220,7 @@ def _doctor(app: Adw.Application, destination: Path) -> None:
         on_restore=lambda _identifier: None,
     )
     window._shell.add_view(Screen.DIAGNOSTIC, page)
-    window._shell.show(Screen.DIAGNOSTIC)
+    window._shell.show_screen(Screen.DIAGNOSTIC)
     # La collecte réelle tourne dans un thread et n'aboutirait jamais sans
     # boucle GTK : on la joue ici, sur la machine courante.
     page._apply_report(doctor.build_full_report(DEMO_ROOT))

@@ -107,6 +107,17 @@ def _first_pid(pattern: str) -> int | None:
     return pids[0] if pids else None
 
 
+def game_running() -> bool:
+    """Whether the game (Anomaly) is running right now.
+
+    Same `pgrep` signals as `prefix_in_use`, restricted to the game
+    executables: an open MO2 alone is not a session. Degrades to `False`
+    like the rest of this module — no `pgrep` simply means "no session
+    detected", never an error.
+    """
+    return any(_pgrep(pattern) for pattern in _GAME_PATTERNS)
+
+
 def prefix_in_use(paths: PrefixPaths) -> ProcessHold | None:
     """Ce qui tient le préfixe partagé, ou `None` s'il est libre.
 

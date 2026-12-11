@@ -57,19 +57,19 @@ def _active_nav_screens(shell: Shell) -> list[Screen]:
 def test_shell_builds_and_switches_background() -> None:
     shell = _shell_with_all_views()
     install = shell._views[Screen.INSTALL]
-    shell.show(Screen.INSTALL)
+    shell.show_screen(Screen.INSTALL)
     assert shell._view_stack.get_visible_child() is install
     assert shell._background.get_visible_child_name() == "content"
     assert _active_nav_screens(shell) == [Screen.INSTALL]
-    shell.show(Screen.PLAY)
+    shell.show_screen(Screen.PLAY)
     assert shell._background.get_visible_child_name() == "home"
     assert _active_nav_screens(shell) == [Screen.PLAY]
 
 
-def test_show_without_a_view_raises() -> None:
+def test_show_screen_without_a_view_raises() -> None:
     shell = Shell()
     with pytest.raises(KeyError):
-        shell.show(Screen.INSTALL)
+        shell.show_screen(Screen.INSTALL)
 
 
 def test_shell_state_drives_the_nav_dots() -> None:
@@ -101,13 +101,13 @@ def test_status_pill_follows_the_missing_count() -> None:
 
 def test_task_page_hides_the_chrome_navigation() -> None:
     shell = _shell_with_all_views()
-    shell.show(Screen.INSTALL)
+    shell.show_screen(Screen.INSTALL)
     shell.show_task(Gtk.Label(label="task"))
     assert shell.is_task_visible
     assert shell.current_screen is None
     assert _active_nav_screens(shell) == []
     assert shell._background.get_visible_child_name() == "content"
-    shell.show(Screen.PLAY)
+    shell.show_screen(Screen.PLAY)
     assert shell.current_screen is Screen.PLAY
     assert not shell.is_task_visible
     shell.clear_task()
