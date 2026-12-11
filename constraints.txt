@@ -87,7 +87,14 @@ pyparsing==3.3.2
 pyppmd==1.3.1
 requests-toolbelt==1.0.0
 smmap==5.0.3
-soupsieve==2.9.2
+# soupsieve 3.0.2+ fixes three advisories and 4.0 the fourth (pip-audit,
+# 2026-12), but every release from 3.0 on requires Python >= 3.11.5, and
+# Debian 12 ships 3.11.2: a single pin would break the install there. Older
+# interpreters keep 2.10, the last release they can install. None of the
+# advisories is reachable here anyway: they need CSS selectors (`select()`),
+# and gamma-launcher only calls BeautifulSoup's `find`/`find_all`.
+soupsieve==4.1.4; python_full_version >= "3.11.5"
+soupsieve==2.10; python_full_version < "3.11.5"
 texttable==1.7.0
 typing_extensions==4.16.0
 urllib3==2.8.0
