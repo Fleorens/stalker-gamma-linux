@@ -65,6 +65,8 @@ stalker_gamma_linux = [
     # La feuille de style n'est plus une chaîne Python : sans cette ligne, une
     # installation par `pip` livrerait une GUI sans aucun style.
     "gui/theme/style.css",
+    # CRT scanline tile, resolved by `url()` next to style.css.
+    "gui/theme/scanlines.png",
     "locale/*/LC_MESSAGES/*.mo",
 ]
 

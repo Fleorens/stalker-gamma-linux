@@ -1,65 +1,102 @@
 /*
- * Identité visuelle de la GUI — feuille de style unique, aucun CSS inline
- * dans les vues : elles posent des classes (`deck`, `tile`, `console`…) et ce
- * fichier décide de leur rendu.
+ * Visual identity of the GUI — single stylesheet, no inline CSS in the
+ * views: they set classes (`shell-header`, `nav-link`, `card`, `console`…)
+ * and this file decides how they render.
  *
- * Trois règles tenues d'un bout à l'autre :
+ * Three rules kept end to end:
  *
- * 1. UNE définition par couleur (`@define-color` ci-dessous), jamais une
- *    valeur littérale plus bas. `@define-color` et non les variables CSS de
- *    GTK 4.16 : la cible reste Ubuntu 24.04 (GTK 4.14, libadwaita 1.5).
- * 2. Rien qui coûte cher au rendu logiciel. La GUI force `GSK_RENDERER=cairo`
- *    (voir `gui/launch.py` : sans GPU utilisable, la fenêtre ne s'affichait
- *    pas du tout) — donc des ombres courtes et peu nombreuses, pas de flou
- *    empilé. Le flou de l'artwork est cuit dans le JPEG, pas calculé ici.
- * 3. Le focus clavier reste visible partout. Un habillage qui l'efface rend
- *    l'application inutilisable sans souris — c'est une régression, pas un
- *    parti pris esthétique.
+ * 1. ONE definition per colour (`@define-color` below), never a literal
+ *    value further down. `@define-color` and not the CSS variables of
+ *    GTK 4.16: the target stays Ubuntu 24.04 (GTK 4.14, libadwaita 1.5).
+ * 2. Nothing expensive for software rendering. The GUI forces
+ *    `GSK_RENDERER=cairo` (see `gui/launch.py`: without a usable GPU the
+ *    window did not display at all) — so short, few shadows, no stacked
+ *    blur. The artwork blur is baked into the JPEG, not computed here.
+ * 3. Keyboard focus stays visible everywhere. A skin that erases it makes
+ *    the application unusable without a mouse — that is a regression, not
+ *    an aesthetic choice.
  */
 
-/* -- Palette « Zone » ---------------------------------------------------- */
+/* -- Tokens ------------------------------------------------------------------ */
 
-/* Nuit, béton, rouille. Les fonds ne sont jamais noirs : ils tirent vers le
-   bleu-vert, ce qui fait exister le vert de l'accent au lieu de le poser sur
-   du vide. */
-@define-color zone_void #05070a;
-@define-color zone_deep #0a0e11;
-@define-color zone_panel #111a1c;
-@define-color zone_raised #182326;
-@define-color zone_line #2b3a3c;
+/* Zone night: window backgrounds lean green-black, never pure black, so the
+ * accent green exists against them instead of sitting on void. */
+@define-color zone_void #040503;
 
-/* Vert « radiation » : l'accent identitaire, décliné en trois valeurs. */
+/* Veil base: the tint every readability veil is made of. */
+@define-color veil_base #020302;
+@define-color overlay alpha(@veil_base, 0.84);
+
+/* Surfaces: cards and panels are translucent so the artwork shows through. */
+@define-color card rgba(11, 11, 8, 0.92);
+@define-color console #010201;
+
+/* Hairlines: separators and card borders, plus the status-pill border. */
+@define-color line rgba(255, 255, 255, 0.10);
+@define-color line_strong rgba(255, 255, 255, 0.25);
+@define-color line_pill rgba(255, 255, 255, 0.12);
+
+/* Ink. `ink` is not white: pure white "burns" on this background. */
+@define-color ink #ecebe4;
+@define-color ink_2 #cfcec7;
+@define-color ink_link #bfbeb5;
+@define-color ink_dim #a6a59a;
+@define-color ink_faint #88877c;
+@define-color sep #56554f;
+
+/* "Radiation" green: the identity accent, declined in states. The design
+ * handoff calls the accent `rad`; it is almost the same green as the repo's
+ * `rad_bright`, so `rad` aliases it and the repo palette stays. */
 @define-color rad_bright #b6ef4c;
-@define-color rad #8fc93a;
+@define-color rad @rad_bright;
 @define-color rad_deep #5f8a2b;
+@define-color rad_ink #091003;
+@define-color rad_tint rgba(182, 239, 76, 0.14);
+@define-color rad_launching #92bf4f;
+@define-color rad_running #6cb35d;
 
-/* Chauds : l'ambre des halos et des avertissements, la rouille des détails. */
-@define-color amber #e8b53a;
+/* Warm and verdict colours: log lines, warnings, errors, disabled states. */
+@define-color log_green #96d273;
+@define-color amber #fcb442;
 @define-color rust #c87a34;
-@define-color blood #e35c4a;
+@define-color blood #fb594d;
+@define-color blood_btn #e6443a;
+@define-color disabled #3c3b35;
+@define-color knob #f6f5f1;
 
-/* Encres. `ink` n'est pas blanc : un blanc pur sur ce fond « brûle ». */
-@define-color ink #e9f1e0;
-@define-color ink_dim #aebaa8;
-@define-color ink_faint #77857a;
-
-/* Alias libadwaita : boutons suggérés, entrées, sélection de texte. */
-@define-color accent_bg_color @rad_deep;
-@define-color accent_fg_color #f4ffe6;
+/* libadwaita aliases: suggested buttons, entries, text selection. */
+@define-color accent_bg_color @rad_bright;
+@define-color accent_fg_color @rad_ink;
 @define-color accent_color @rad;
-@define-color destructive_bg_color #8e2f28;
-@define-color window_bg_color @zone_deep;
-@define-color view_bg_color @zone_panel;
-@define-color card_bg_color @zone_panel;
+@define-color destructive_bg_color @blood_btn;
+@define-color window_bg_color @zone_void;
+@define-color view_bg_color @card;
+@define-color card_bg_color @card;
 
-/* -- Fond de fenêtre ------------------------------------------------------ */
+/* -- Fonts --------------------------------------------------------------------- */
+
+/* The three stacks of the design. Fonts are not shipped with the app, so
+ * each stack falls back to the system fonts. GTK CSS has no variables: every
+ * rule that sets a font-family writes its stack literally.
+ *   display: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif
+ *   body:    "IBM Plex Sans", "Noto Sans", sans-serif
+ *   mono:    "IBM Plex Mono", "Noto Sans Mono", monospace
+ */
+
+/* Window default text: the body stack. Titles, nav, buttons and numbers set
+ * the display or mono stacks on their own classes. */
+window {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+}
+
+/* -- Window background --------------------------------------------------------- */
 
 window.background {
   background-color: @zone_void;
   color: @ink;
 }
 
-/* La fenêtre est un launcher : l'artwork passe sous la barre de titre. */
+/* The window is a launcher: the artwork passes under the title bar. */
 .over-artwork headerbar {
   background: none;
   box-shadow: none;
@@ -67,7 +104,7 @@ window.background {
   min-height: 44px;
 }
 
-/* Les PreferencesPage (Diagnostic) laissent voir l'artwork qui est derrière. */
+/* PreferencesPage (Diagnostic) lets the artwork behind it show through. */
 .over-artwork preferencespage scrolledwindow,
 .over-artwork preferencespage viewport,
 .over-artwork scrolledwindow,
@@ -75,12 +112,12 @@ window.background {
   background: transparent;
 }
 
-/* -- Voiles de lisibilité ------------------------------------------------- */
+/* -- Readability veils ----------------------------------------------------------- */
 
-/* Accueil : l'artwork reste visible en haut, le contenu du bas se détache. */
-/* Beaucoup de bornes rapprochées, et non quatre : un dégradé à pentes
-   franches produit une *cassure* visible là où la pente change — sur
-   l'artwork, elle se lit comme une ligne d'horizon en trop. */
+/* Home: the artwork stays visible at the top, the bottom content detaches.
+ * Many close stops rather than four: a gradient with abrupt slopes produces
+ * a visible *break* where the slope changes — over artwork, it reads as an
+ * extra horizon line. */
 .scrim {
   background-image: linear-gradient(
     to bottom,
@@ -98,7 +135,7 @@ window.background {
   );
 }
 
-/* Pages de contenu : voile plat et dense — on y lit du texte, pas une image. */
+/* Content pages: flat, dense veil — text is read there, not an image. */
 .scrim-content {
   background-image: linear-gradient(
     to bottom,
@@ -107,7 +144,45 @@ window.background {
   );
 }
 
-/* -- Identité : signature de la barre de titre ---------------------------- */
+/* v3 home veil: left to right, the artwork stays visible on the right where
+ * nothing is written. The stops run through `veil_base` so the whole veil
+ * family shares one tint. */
+.veil-home {
+  background-image: linear-gradient(
+    90deg,
+    alpha(@veil_base, 0.92) 0%,
+    alpha(@veil_base, 0.55) 45%,
+    alpha(@veil_base, 0.15) 100%
+  );
+}
+
+/* v3 content pages: the flat 84% veil over the pre-blurred artwork. */
+.veil-content {
+  background-color: @overlay;
+}
+
+/* v3 CRT overlay (never receives input).
+ * scanlines.png is a 1x3 px RGBA tile: row 0 = (0,0,0,41), i.e. about 16%
+ * black, rows 1 and 2 fully transparent (0,0,0,0). Repeated vertically it
+ * draws one line every 3 px — the prototype's trick, at zero cost per frame
+ * (one tiled texture, nothing drawn per widget). The vignette darkens the
+ * edges from transparent at 55% to 55% black; it uses `zone_void` so the
+ * darkening matches the window background. */
+.crt {
+  background-image: url("scanlines.png"),
+    radial-gradient(ellipse at center, alpha(@zone_void, 0) 55%, alpha(@zone_void, 0.55) 100%);
+  background-repeat: repeat, no-repeat;
+}
+
+/* The artwork layer: cover, focused at 42% (the logo sits above the middle
+ * of the Zone image). */
+.window-artwork {
+  background-color: @zone_void;
+  background-size: cover;
+  background-position: center 42%;
+}
+
+/* -- Identity: title bar signature ----------------------------------------------- */
 
 .wordmark {
   font-size: 12px;
@@ -121,19 +196,18 @@ window.background {
   color: @rad;
 }
 
-/* -- Bandeau bas : le « pont » du launcher -------------------------------- */
+/* -- Bottom band: the launcher's "bridge" ------------------------------------------ */
 
-/* Le contenu du bas n'est plus posé sur l'image, il repose sur un pont :
-   assombri plutôt que souligné, pour se détacher de l'artwork sans y ajouter
-   de trait. Une teinte @rad ou un `border` net se lisait comme une seconde
-   ligne d'horizon parasite, juste au-dessus de la vraie — l'artwork est déjà
-   le plus lumineux à cette hauteur, un filet « lumineux » y devenait un
-   filet en trop. */
+/* The bottom content no longer sits on the image, it rests on a bridge:
+ * darkened rather than outlined, to detach from the artwork without adding
+ * a line. A @rad tint or a crisp `border` read as a second horizon line,
+ * right above the real one — the artwork is already the brightest thing at
+ * that height, so a "light" hairline there became an extra hairline. */
 .deck {
   box-shadow: 0 -18px 22px -6px alpha(@zone_void, 0.55);
 }
 
-/* -- Titres --------------------------------------------------------------- */
+/* -- Titles ------------------------------------------------------------------------ */
 
 .hero-title {
   font-size: 32px;
@@ -149,21 +223,22 @@ window.background {
   text-shadow: 0 1px 8px alpha(@zone_void, 0.9);
 }
 
-/* Intertitre d'une zone (« JOURNAL », « ÉTAPES ») : petit, espacé, discret. */
+/* Zone intertitle ("Steps", "Engine log"): small, spaced, discreet. No
+ * `text-transform`: GTK 4.14 (the target) does not have it, so the casing
+ * comes from the strings themselves. */
 .section-label {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
-  text-transform: uppercase;
   color: @ink_faint;
 }
 
-/* -- Tuiles de statut ----------------------------------------------------- */
+/* -- Status tiles -------------------------------------------------------------------- */
 
-/* Une donnée chacune, alignées : c'est ce qui remplace la phrase que
-   personne ne lisait sous le titre. */
+/* One datum each, aligned: this is what replaces the sentence nobody read
+ * under the title. */
 .tile {
-  background-color: alpha(@zone_panel, 0.72);
+  background-color: alpha(@card, 0.72);
   border: 1px solid alpha(@ink, 0.08);
   border-radius: 10px;
   padding: 8px 14px;
@@ -173,7 +248,6 @@ window.background {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  text-transform: uppercase;
   color: @ink_faint;
 }
 
@@ -191,22 +265,25 @@ window.background {
   color: @amber;
 }
 
-/* -- Puces d'état --------------------------------------------------------- */
+/* -- State chips ---------------------------------------------------------------------- */
 
+/* Shared name, deliberately: `.chip` is the old pill (status, space,
+ * prereq); the v3 34px volume chip is `.volume-chip` (see below), so the
+ * two do not collide. */
 .chip {
   border-radius: 999px;
   padding: 5px 14px;
   min-height: 0;
   font-size: 12px;
   font-weight: 700;
-  background-color: alpha(@zone_panel, 0.85);
+  background-color: alpha(@card, 0.85);
   border: 1px solid alpha(@ink, 0.12);
   color: alpha(@ink, 0.88);
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
 
 button.chip:hover {
-  background-color: alpha(@zone_raised, 0.95);
+  background-color: shade(@card, 1.15);
   border-color: alpha(@rad, 0.35);
 }
 
@@ -228,7 +305,7 @@ button.chip:hover {
   color: @blood;
 }
 
-/* Pastille de statut : le point coloré qui précède le libellé. */
+/* Status dot: the coloured point preceding the label. */
 .status-dot {
   min-width: 8px;
   min-height: 8px;
@@ -251,12 +328,12 @@ button.chip:hover {
   box-shadow: 0 0 8px alpha(@blood, 0.7);
 }
 
-/* -- Actions -------------------------------------------------------------- */
+/* -- Actions (old views) --------------------------------------------------------------- */
 
-/* JOUER / INSTALLER : le seul élément volontairement criard de l'écran. */
+/* PLAY / INSTALL: the only deliberately loud element on the screen. */
 .action-play {
   background-image: linear-gradient(160deg, @rad_bright 0%, @rad_deep 100%);
-  color: #101505;
+  color: @rad_ink;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -264,19 +341,23 @@ button.chip:hover {
   border-radius: 12px;
   box-shadow:
     0 3px 18px alpha(@rad, 0.30),
-    inset 0 1px 0 alpha(#ffffff, 0.28);
+    inset 0 1px 0 alpha(white, 0.28);
   transition: box-shadow 160ms ease-out, background-image 160ms ease-out;
 }
 
 .action-play:hover {
-  background-image: linear-gradient(160deg, #c8fb60 0%, #6f9e35 100%);
+  background-image: linear-gradient(
+    160deg,
+    shade(@rad_bright, 1.10) 0%,
+    shade(@rad_deep, 1.10) 100%
+  );
   box-shadow:
     0 4px 24px alpha(@rad, 0.48),
-    inset 0 1px 0 alpha(#ffffff, 0.30);
+    inset 0 1px 0 alpha(white, 0.30);
 }
 
 .action-play:active {
-  background-image: linear-gradient(160deg, @rad 0%, #4d711f 100%);
+  background-image: linear-gradient(160deg, @rad_deep 0%, shade(@rad_deep, 0.72) 100%);
   box-shadow: inset 0 2px 6px alpha(@zone_void, 0.45);
 }
 
@@ -287,9 +368,9 @@ button.chip:hover {
   box-shadow: none;
 }
 
-/* Actions secondaires : verre sombre, contour qui s'allume au survol. */
+/* Secondary actions: dark glass, contour that lights up on hover. */
 .action-secondary {
-  background-color: alpha(@zone_panel, 0.82);
+  background-color: alpha(@card, 0.82);
   border: 1px solid alpha(@ink, 0.13);
   color: @ink;
   font-weight: 700;
@@ -299,7 +380,7 @@ button.chip:hover {
 }
 
 .action-secondary:hover {
-  background-color: alpha(@zone_raised, 0.95);
+  background-color: shade(@card, 1.15);
   border-color: alpha(@rad, 0.40);
 }
 
@@ -307,39 +388,58 @@ button.chip:hover {
   background-color: alpha(@zone_void, 0.9);
 }
 
-/* Focus clavier : visible sur tout, sans exception (cf. règle 3 en tête). */
-.action-play:focus-visible,
-.action-secondary:focus-visible,
-button.chip:focus-visible {
-  outline: 2px solid @rad_bright;
-  outline-offset: 2px;
-}
-
-/* -- Cartes --------------------------------------------------------------- */
+/* -- Glass card (old views) -------------------------------------------------------------- */
 
 .glass {
-  background-color: alpha(@zone_panel, 0.86);
+  background-color: alpha(@card, 0.86);
   border: 1px solid alpha(@ink, 0.09);
   border-radius: 14px;
   box-shadow: inset 0 1px 0 alpha(@ink, 0.05);
 }
 
-/* -- Console -------------------------------------------------------------- */
+/* -- Console ------------------------------------------------------------------------ */
 
+/* Shared name, on purpose: the old views put `.console` on a scroller, the
+ * v3 console box uses the same class. One rule for both: console background,
+ * radius 6 (design), modest padding. */
 .console {
-  background-color: alpha(@zone_void, 0.82);
-  border: 1px solid alpha(@rad, 0.14);
-  border-radius: 10px;
+  background-color: @console;
+  border: 1px solid @line;
+  border-radius: 6px;
+  padding: 14px 16px;
 }
 
 .console textview,
 .console text {
   background-color: transparent;
-  color: #a9c987;
-  font-size: 12px;
+  color: @log_green;
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 12.5px;
 }
 
-/* -- Timeline de phases --------------------------------------------------- */
+/* v3 console lines: mono 12.5px, coloured per line role. */
+.console-line {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 12.5px;
+}
+
+.console-cmd {
+  color: @ink_faint;
+}
+
+.console-phase {
+  color: @rad_bright;
+}
+
+.console-log {
+  color: @log_green;
+}
+
+.console-error {
+  color: @blood;
+}
+
+/* -- Phase timeline (old views) ---------------------------------------------------------- */
 
 .phase-pending {
   color: alpha(@ink, 0.34);
@@ -363,32 +463,32 @@ button.chip:focus-visible {
   font-weight: 700;
 }
 
-/* Posé sur le label de détail lui-même : prime sur la classe d'état héritée
-   de la ligne (couleur et graisse), quel que soit l'état de la phase. */
+/* Set on the detail label itself: it wins over the state class inherited from
+ * the row (colour and weight), whatever the phase state. */
 .phase-detail {
   font-size: 11px;
   font-weight: normal;
   color: alpha(@ink, 0.48);
 }
 
-/* Le rail vertical qui relie les étapes : une timeline se lit comme un
-   chemin, pas comme une liste de puces. */
+/* The vertical rail linking the steps: a timeline reads as a path, not as a
+ * list of bullets. */
 .phase-rail {
   background-color: alpha(@ink, 0.12);
   min-width: 2px;
 }
 
-/* Pastille d'état : opaque, donc elle interrompt le rail qui passe derrière —
-   c'est ce qui fait lire la colonne comme un chemin jalonné et non comme un
-   trait posé sur des icônes. */
+/* State node: near-opaque, so it interrupts the rail passing behind it —
+ * that is what makes the column read as a marker-studded path and not as a
+ * line drawn over icons. */
 .phase-node {
-  background-color: @zone_panel;
+  background-color: @card;
   border-radius: 999px;
   min-width: 18px;
   min-height: 18px;
 }
 
-/* -- Progression ---------------------------------------------------------- */
+/* -- Progress ------------------------------------------------------------------------- */
 
 .progress-percent {
   font-size: 22px;
@@ -417,22 +517,51 @@ progressbar > trough > progress {
   border-radius: 999px;
 }
 
-/* Jauge d'espace disque du dialog d'installation : la même barre que la
-   progression, mais dont la couleur porte le verdict. */
+/* v3 gauge: the 6px bar of the install card (radius 3, lime fill by
+ * default). `.gauge` is also the class the old install dialog puts on its
+ * space gauge, so this rule restyles it to the new bar — deliberately. */
+progressbar.gauge > trough {
+  background-color: alpha(@ink, 0.10);
+  border: none;
+  min-height: 6px;
+  border-radius: 3px;
+}
+
+progressbar.gauge > trough > progress {
+  background-image: none;
+  background-color: @rad_bright;
+  box-shadow: none;
+  min-height: 6px;
+  border-radius: 3px;
+}
+
+/* Tone variants of the new gauge; the old views never set them. */
+progressbar.gauge.tone-warn > trough > progress {
+  background-color: @amber;
+}
+
+progressbar.gauge.tone-error > trough > progress {
+  background-color: @blood;
+}
+
+/* Verdict gauge of the install dialog (old): kept AFTER the new `.gauge`
+ * rules — same specificity, so source order decides and these must win. The
+ * fill carries the verdict, not the accent. `gauge-ok` has no rule: the
+ * default lime fill above is exactly the OK verdict. */
 progressbar.gauge-warn > trough > progress {
   background-image: linear-gradient(90deg, @rust, @amber);
   box-shadow: 0 0 10px alpha(@amber, 0.4);
 }
 
 progressbar.gauge-error > trough > progress {
-  background-image: linear-gradient(90deg, #8e2f28, @blood);
+  background-image: linear-gradient(90deg, shade(@blood_btn, 0.6), @blood);
   box-shadow: 0 0 10px alpha(@blood, 0.4);
 }
 
-/* -- Bandeau d'échec ------------------------------------------------------ */
+/* -- Failure banner (old views) ----------------------------------------------------------- */
 
-/* La seule chose à lire quand une installation s'arrête : assez présent pour
-   couper la lecture du journal, sans virer à l'alerte système. */
+/* The only thing to read when an install stops: present enough to cut the
+ * reading of the log, without turning into a system alert. */
 .error-banner {
   background-color: alpha(@blood, 0.12);
   border: 1px solid alpha(@blood, 0.45);
@@ -451,16 +580,440 @@ progressbar.gauge-error > trough > progress {
   opacity: 0.88;
 }
 
-/* -- Divers --------------------------------------------------------------- */
+/* -- Tones and lamps (v3) ------------------------------------------------------------------ */
+
+/* Tone classes: colour-only vocabulary for the v3 views (status lines,
+ * verdicts, lamps). */
+.tone-ok {
+  color: @rad_bright;
+}
+
+.tone-warn {
+  color: @amber;
+}
+
+.tone-error {
+  color: @blood;
+}
+
+.tone-muted {
+  color: @ink_faint;
+}
+
+/* The lamp: a 7px square — the design's bullets are squares, no radius —
+ * coloured by state. */
+.lamp {
+  min-width: 7px;
+  min-height: 7px;
+}
+
+.lamp.tone-ok {
+  background-color: @rad_bright;
+}
+
+.lamp.tone-warn {
+  background-color: @amber;
+}
+
+.lamp.tone-error {
+  background-color: @blood;
+}
+
+.lamp.tone-muted {
+  background-color: @ink_faint;
+}
+
+/* Blink: the "running" states pulse (the design alternates opacity every
+ * 500ms). steps(2) makes it jump between the two opacities instead of
+ * fading through them. */
+@keyframes blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.lamp.blink {
+  animation: blink 1s steps(2) infinite;
+}
+
+/* -- Shell: header, nav, status pill (v3) -------------------------------------------------- */
+
+/* The 56px header: transparent over the artwork, one hairline below. */
+.shell-header {
+  min-height: 56px;
+  padding: 0 10px 0 22px;
+  border-bottom: 1px solid @line;
+  background: transparent;
+}
+
+/* Nav link: a flat text button. The active link and the hover turn lime. */
+.nav-link {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: @ink_link;
+  padding: 0 6px;
+  min-height: 32px;
+  border-radius: 0;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: @rad_bright;
+}
+
+/* The "|" between nav links. */
+.nav-sep {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 12.5px;
+  color: @sep;
+}
+
+/* The 6px dot after a nav label: a pending state (amber, blood, lime). */
+.nav-dot {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+}
+
+.nav-dot.tone-ok {
+  background-color: @rad_bright;
+}
+
+.nav-dot.tone-warn {
+  background-color: @amber;
+}
+
+.nav-dot.tone-error {
+  background-color: @blood;
+}
+
+/* The status pill (top right): replaces the old status_pill chip look. */
+.status-pill {
+  min-height: 30px;
+  border-radius: 15px;
+  background-color: alpha(@card, 0.8);
+  border: 1px solid @line_pill;
+  padding: 0 12px;
+}
+
+/* -- Content column and cards (v3) ---------------------------------------------------------- */
+
+/* The centred column of the non-home views. GTK CSS has no max-width, so
+ * the width cap is set in code. */
+.view-column {
+  padding: 40px 40px 56px;
+}
+
+/* View header: "0N /" number, title, subtitle. */
+.view-number {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 13px;
+  color: @rad_bright;
+}
+
+.view-title {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: @ink;
+}
+
+.view-subtitle {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 15px;
+  color: @ink_dim;
+}
+
+/* Cards: translucent panel over the artwork, hairline border. */
+.card {
+  background-color: @card;
+  border: 1px solid @line;
+  border-radius: 8px;
+}
+
+/* The recommended card: a 2px lime border, no tag-heavy treatment. */
+.card-recommended {
+  border: 2px solid @rad_bright;
+}
+
+.card-title {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* -- Buttons (v3) ------------------------------------------------------------------------- */
+
+/* Primary: flat lime, Oswald, no gradient, no shadow. */
+.btn-primary {
+  background-image: none;
+  background-color: @rad_bright;
+  color: @rad_ink;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 0 24px;
+  min-height: 46px;
+}
+
+.btn-primary:hover {
+  background-color: shade(@rad_bright, 1.08);
+}
+
+.btn-primary:disabled {
+  background-color: @disabled;
+  color: alpha(@ink, 0.45);
+}
+
+/* PLAY CTA: the one big element, with the single lime glow the design asks
+ * for (Cairo can render this one shadow). */
+.btn-play {
+  min-width: 300px;
+  min-height: 64px;
+  background-image: none;
+  background-color: @rad_bright;
+  color: @rad_ink;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  border: none;
+  border-radius: 6px;
+  box-shadow: 0 12px 40px alpha(@rad_bright, 0.35);
+}
+
+.btn-play.launching {
+  background-color: @rad_launching;
+}
+
+.btn-play.running {
+  background-color: @rad_running;
+}
+
+/* Last, so a disabled state wins over the launching/running colours. */
+.btn-play:disabled {
+  background-image: none;
+  background-color: @disabled;
+  color: alpha(@ink, 0.45);
+  box-shadow: none;
+}
+
+/* Outline button: secondary actions (cancel, restore, choose folder). */
+.btn-outline {
+  background: none;
+  background-color: transparent;
+  border: 1px solid @line_strong;
+  border-radius: 5px;
+  color: @ink;
+  box-shadow: none;
+}
+
+.btn-outline:hover {
+  border-color: @rad_bright;
+  color: @rad_bright;
+}
+
+/* Destructive outline (cancel): the hover turns blood instead of lime. */
+.btn-danger-hover:hover {
+  border-color: @blood;
+  color: @blood;
+}
+
+/* Text link: flat, no chrome (home footer, "Save a report for an issue"). */
+.text-link {
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 14px;
+  color: @ink_link;
+}
+
+.text-link:hover {
+  color: @rad_bright;
+}
+
+/* -- Lists and widgets (v3) ------------------------------------------------------------------ */
+
+/* Numbered step circles: 30px, three states (pending / running / done). */
+.number-badge {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 50%;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 14px;
+}
+
+.number-badge.pending {
+  border: 1px solid @line_strong;
+  color: @ink_faint;
+}
+
+.number-badge.running {
+  background-color: @rad_tint;
+  border: 1px solid @rad_bright;
+  color: @rad_bright;
+}
+
+.number-badge.done {
+  background-color: @rad_bright;
+  color: @rad_ink;
+}
+
+/* Accordion rows (diagnostic, backups): name + detail, hairline below. */
+.row {
+  border-bottom: 1px solid @line;
+  min-height: 56px;
+}
+
+.row-title {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.row-detail {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 13.5px;
+  color: @ink_faint;
+}
+
+/* The toggle: anchored on the switch node, so a `.toggle` class on any
+ * other widget does nothing — that is fine. */
+switch.toggle {
+  min-width: 48px;
+  min-height: 26px;
+  border-radius: 13px;
+  background-color: @disabled;
+  border: none;
+}
+
+switch.toggle:checked {
+  background-color: @rad_bright;
+}
+
+switch.toggle slider {
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 10px;
+  background-color: @knob;
+  border: none;
+  box-shadow: none;
+  margin: 3px;
+}
+
+/* Volume chip: the mount-point selector of the install card. NOT `.chip`
+ * (the old pill keeps that name — see the chips section above). */
+.volume-chip {
+  min-height: 34px;
+  border-radius: 5px;
+  border: 1px solid @line_strong;
+  background: none;
+  padding: 0 14px;
+  color: @ink;
+}
+
+.volume-chip:hover {
+  border-color: @rad_bright;
+}
+
+.volume-chip.active {
+  border-color: @rad_bright;
+  background-color: @rad_tint;
+}
+
+/* Crash banner (home, until the crash is read). */
+.crash-banner {
+  background-color: alpha(@blood_btn, 0.16);
+  border: 1px solid @blood_btn;
+  border-radius: 8px;
+}
+
+/* "RECOMMENDED" tag straddling the card's top edge. */
+.tag-recommended {
+  background-color: @rad_bright;
+  color: @rad_ink;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+/* Big numbers: install %, merge-report counters. */
+.big-number {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 52px;
+  font-weight: 700;
+  color: @rad_bright;
+  font-feature-settings: "tnum";
+}
+
+.counter-value {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 38px;
+  font-weight: 600;
+}
+
+/* Toast (backups written): a lime confirmation strip. */
+.toast-lime {
+  background-color: @rad_bright;
+  color: @rad_ink;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-weight: 600;
+}
+
+/* -- Keyboard focus -------------------------------------------------------------------------- */
+
+/* Visible on everything, no exception (rule 3 in the header). The old
+ * selectors are kept: they are buttons, so `button:focus-visible` already
+ * covers them, but they document the old views' entry points. */
+button:focus-visible,
+.action-play:focus-visible,
+.action-secondary:focus-visible,
+button.chip:focus-visible,
+.nav-link:focus-visible,
+.text-link:focus-visible,
+.btn-primary:focus-visible,
+.btn-play:focus-visible,
+.btn-outline:focus-visible,
+.volume-chip:focus-visible,
+switch:focus-visible,
+checkbutton:focus-visible {
+  outline: 2px solid @rad_bright;
+  outline-offset: 2px;
+}
+
+/* -- Misc ------------------------------------------------------------------------------------ */
 
 .dim-label {
   color: @ink_dim;
 }
 
-/* Uniquement les couleurs : la géométrie du curseur (marges négatives, bordure
-   transparente qui sert de zone de préhension) reste celle d'Adwaita — la
-   redéfinir produisait des tailles négatives et un avertissement GTK par
-   redessin. */
+/* Colours only: the scrollbar geometry (negative margins, transparent border
+ * acting as the grab zone) stays Adwaita's — redefining it produced negative
+ * sizes and a GTK warning per redraw. */
 scrollbar {
   background: transparent;
 }

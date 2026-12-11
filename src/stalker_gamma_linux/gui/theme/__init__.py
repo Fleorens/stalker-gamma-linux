@@ -69,11 +69,15 @@ def stylesheet() -> str:
 
 
 def _provider() -> tuple[Gtk.CssProvider, list[str]]:
-    """Provider chargé, et les erreurs de syntaxe rencontrées en le chargeant.
+    """The loaded provider, and the syntax errors hit while loading it.
 
-    GTK n'échoue pas sur un CSS invalide : il ignore la déclaration fautive et
-    continue. Sans écoute de `parsing-error`, une propriété mal orthographiée
-    ne se voit qu'à l'œil, sur l'écran qu'on n'a pas rouvert.
+    GTK does not fail on invalid CSS: it ignores the faulty declaration and
+    carries on. Without listening to `parsing-error`, a misspelled property
+    is only seen by eye, on a screen nobody reopened — hence the connect
+    before the load.
+
+    Loaded from the file path, not from a string: a relative `url(...)` in
+    style.css then resolves next to style.css (the CRT scanlines tile).
     """
     errors: list[str] = []
     provider = Gtk.CssProvider()
@@ -81,7 +85,8 @@ def _provider() -> tuple[Gtk.CssProvider, list[str]]:
         "parsing-error",
         lambda _provider, section, error: errors.append(f"{section.to_string()} : {error.message}"),
     )
-    provider.load_from_string(stylesheet())
+    path = Path(str(importlib.resources.files("stalker_gamma_linux.gui.theme") / "style.css"))
+    provider.load_from_path(str(path))
     return provider, errors
 
 
