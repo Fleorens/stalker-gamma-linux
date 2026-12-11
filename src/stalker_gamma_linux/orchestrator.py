@@ -40,6 +40,7 @@ from stalker_gamma_linux.engine.errors import (
     EngineError,
     EngineExecutionError,
 )
+from stalker_gamma_linux.engine.markers import MISSING_ARCHIVE_MARKERS
 from stalker_gamma_linux.engine.paths import InstallPaths
 from stalker_gamma_linux.environment.report import (
     DEFAULT_INSTALL_TARGET,
@@ -449,6 +450,45 @@ def _merge_player_modlist(
     return outcome
 
 
+def _warn_unverifiable(lines: Sequence[str], *, reporter: output.Reporter) -> None:
+    """Report the `check-md5` entries that could not be compared, without failing.
+
+    Every archive that could be checked matched its MD5 (`engine.runner.verify`
+    raises otherwise). Two kinds remain, told apart because their remedy
+    differs. A missing archive is expected: `full-install` skips some mods on
+    purpose (FDDA Redone Fixes) but `check-md5` still asks for them. A ModDB
+    page that no longer matches GAMMA's mod list (page edited or removed, or a
+    Cloudflare block) stays that way until GAMMA updates its list, so telling
+    the user to simply rerun the update, as an earlier message did, sent them
+    after a check that keeps failing the same way.
+    """
+    missing = [line for line in lines if any(m in line for m in MISSING_ARCHIVE_MARKERS)]
+    offline = [line for line in lines if line not in missing]
+    if offline:
+        reporter.warn(
+            _(
+                "{count} mod(s) could not be checked against ModDB — no local "
+                "corruption detected, your installed files are fine:\n{details}\n"
+                "Their ModDB page no longer matches GAMMA's mod list (page "
+                "changed or removed upstream, or Cloudflare blocking). This "
+                "usually lasts until GAMMA updates its list: nothing to do on "
+                "your side."
+            ).format(count=len(offline), details=_bullets(offline))
+        )
+    if missing:
+        reporter.warn(
+            _(
+                "{count} archive(s) not in the download cache, so not checked "
+                "— expected for mods the installer skips on purpose (FDDA "
+                "Redone Fixes):\n{details}"
+            ).format(count=len(missing), details=_bullets(missing))
+        )
+
+
+def _bullets(lines: Sequence[str]) -> str:
+    return "\n".join(f"  - {line}" for line in lines)
+
+
 def run_update(
     target: Path | None = None,
     *,
@@ -540,18 +580,7 @@ def run_update(
 
     state_module.mark_done(root, "gamma")
     if unverifiable:
-        # Pas un échec : toutes les archives locales vérifiables sont conformes,
-        # seules ces entrées n'ont pas pu être comparées à ModDB (page modifiée
-        # ou throttling Cloudflare). Voir engine.runner.verify.
-        details = "\n".join(f"  - {line}" for line in unverifiable)
-        reporter.warn(
-            _(
-                "{count} archive(s) could not be verified online "
-                "(ModDB page changed or Cloudflare throttling) — no local "
-                "corruption detected:\n{details}\n"
-                "Run an update again later for a complete verification."
-            ).format(count=len(unverifiable), details=details)
-        )
+        _warn_unverifiable(unverifiable, reporter=reporter)
     reporter.success(
         _(
             "\nUpdate complete.\nReminders: if a custom profile or executable "
