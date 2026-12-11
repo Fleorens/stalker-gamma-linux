@@ -415,9 +415,10 @@ class ProgressPage(Adw.NavigationPage):
         if self._task_end is not None:
             self._flush_final()
         else:
-            # Budget : le reste du retard attend le tick suivant. Rien n'est
-            # perdu, les événements non rendus restent dans `_backlog`.
-            for _ in range(min(_POLL_EVENT_BUDGET, len(self._backlog))):
+            # Budget: the rest of the backlog waits for the next tick. Nothing
+            # is lost, unrendered events stay in `_backlog`. The loop variable
+            # is not `_`, which would shadow the translation function.
+            for _i in range(min(_POLL_EVENT_BUDGET, len(self._backlog))):
                 self._handle_event(self._backlog.popleft())
         self._scroll_console()
         return not self._finished
