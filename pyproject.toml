@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "stalker-gamma-linux"
 version = "0.7.0"
 description = "Linux integration layer for installing S.T.A.L.K.E.R. G.A.M.M.A."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     # Épinglé au COMMIT, pas au tag. Un tag git est mutable : l'amont — ou
