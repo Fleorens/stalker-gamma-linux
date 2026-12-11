@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-08 17:36+0200\n"
+"POT-Creation-Date: 2026-12-11 16:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -128,6 +128,12 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Retries only the mods recorded as failed by a previous install (ModDB "
+"download errors) — see the final summary of a partial install. Ignores "
+"--only/--shortcut/--steam-shortcut"
+msgstr ""
+
+msgid ""
 "Updates the G.A.M.M.A modpack, removes ReShade, and re-verifies the "
 "install"
 msgstr ""
@@ -183,7 +189,15 @@ msgstr ""
 msgid "Repairs: downloads Proton-GE, creates the prefix, applies missing verbs"
 msgstr ""
 
-msgid "Repairs even if Mod Organizer 2 or the game are still using the prefix"
+msgid ""
+"Deletes the DXVK/Mesa/NVIDIA shader cache (forces a full recompile on the"
+" next launch — never needed after an update, only to force a clean slate "
+"or reclaim disk space)"
+msgstr ""
+
+msgid ""
+"Repairs or purges the shader cache even if Mod Organizer 2 or the game "
+"are still using the prefix"
 msgstr ""
 
 msgid "Opens Mod Organizer 2 (prefix ready, GAMMA instance configured)"
@@ -392,7 +406,35 @@ msgid ""
 "Installation complete. Next steps:\n"
 "  stalker-gamma-linux mo2  --target {root}   # open Mod Organizer 2\n"
 "  stalker-gamma-linux play --target {root}   # play (Anomaly via MO2, "
-"USVFS)"
+"USVFS)\n"
+"\n"
+"Your first playthrough will stutter while it compiles shaders — that's "
+"normal and won't happen again (the cache lives under {root}/cache/shaders"
+" and survives prefix repairs/updates)."
+msgstr ""
+
+#, python-brace-format
+msgid "No failed mod recorded for {root} — nothing to retry."
+msgstr ""
+
+#, python-brace-format
+msgid "Retrying {count} failed mod(s) in {root}"
+msgstr ""
+
+msgid "retrying failed mods"
+msgstr ""
+
+msgid "Removing local remnants of the failed mod(s)…"
+msgstr ""
+
+msgid "Reinstalling with the engine…"
+msgstr ""
+
+msgid "Retry cancelled."
+msgstr ""
+
+#, python-brace-format
+msgid "{count} mod(s) reinstalled: {names}"
 msgstr ""
 
 msgid "Reapplying your mod list"
@@ -411,6 +453,23 @@ msgstr ""
 msgid ""
 "Mod list left as upstream wrote it: {reason}.\n"
 "Your previous list is in the backup written just before this update."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{count} mod(s) could not be checked against ModDB — no local corruption "
+"detected, your installed files are fine:\n"
+"{details}\n"
+"Their ModDB page no longer matches GAMMA's mod list (page changed or "
+"removed upstream, or Cloudflare blocking). This usually lasts until GAMMA"
+" updates its list: nothing to do on your side."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{count} archive(s) not in the download cache, so not checked — expected "
+"for mods the installer skips on purpose (FDDA Redone Fixes):\n"
+"{details}"
 msgstr ""
 
 #, python-brace-format
@@ -436,14 +495,6 @@ msgid "Verification (MD5 of mod archives)…"
 msgstr ""
 
 msgid "Update cancelled."
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"{count} archive(s) could not be verified online (ModDB page changed or "
-"Cloudflare throttling) — no local corruption detected:\n"
-"{details}\n"
-"Run an update again later for a complete verification."
 msgstr ""
 
 #, python-brace-format
@@ -599,6 +650,15 @@ msgid "Desktop shortcut"
 msgstr ""
 
 msgid "Steam library entry (artwork included)"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{count} mod(s) with a known unresolved failure — everything else already "
+"installed is untouched:"
+msgstr ""
+
+msgid "Run `stalker-gamma-linux install --retry-failed` once addressed."
 msgstr ""
 
 #, python-brace-format
@@ -969,6 +1029,12 @@ msgid ""
 "`--remove` takes it back out."
 msgstr ""
 
+msgid ""
+"run `stalker-gamma-linux install --retry-failed` (or the same command "
+"again): files already there and matching their MD5 are not downloaded a "
+"second time."
+msgstr ""
+
 msgid "the ModDB page shown above"
 msgstr ""
 
@@ -976,16 +1042,61 @@ msgid "the downloads folder of your install"
 msgstr ""
 
 #, python-brace-format
+msgid "Mod: {name}\n"
+msgstr ""
+
+#, python-brace-format
+msgid "Expected file: {name}\n"
+msgstr ""
+
+#, python-brace-format
+msgid "Expected MD5: {md5}\n"
+msgstr ""
+
+#, python-brace-format
 msgid ""
-"ModDB refused this download — dead mirror or Cloudflare challenge "
-"(indistinguishable from here). Nothing already downloaded is lost, and "
-"retrying as-is won't help. Fetch this one file yourself:\n"
-"   1. open {page} in your browser and download the file;\n"
-"   2. drop it in {destination};\n"
-"   3. run the same command again — files already there are not downloaded"
-" a second time.\n"
-"   If it happens on many mods in a row, update gamma-launcher first: dead"
-" mirrors get fixed upstream."
+"ModDB refused this download — dead mirror, mod moved/removed upstream, or"
+" Cloudflare challenge (indistinguishable from here). Nothing already "
+"downloaded is lost. Fetch this one file yourself:\n"
+"{context}   1. open {page} in your browser and download the file;\n"
+"   2. drop it in {destination}, under the exact name shown above (or "
+"gamma-launcher won't recognize it) — check its MD5 against the page if it"
+" gives one;\n"
+"   3. {retry_hint}\n"
+"   If it happens on several mods in a row, ModDB itself may be throttling"
+" you — wait a few minutes before the next one.\n"
+"   gamma-launcher does not skip a broken mod and continue on its own "
+"(only `check-md5` does); if this keeps happening, consider opening an "
+"issue at https://github.com/Mord3rca/gamma-launcher/issues with the mod "
+"name above."
+msgstr ""
+
+#, python-brace-format
+msgid "File: {name}\n"
+msgstr ""
+
+msgid "the downloads folder"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"The cached archive does not match its expected hash — a corrupted or "
+"truncated download, not a ModDB issue.\n"
+"{context}{file_line}Nothing to fetch yourself: run `stalker-gamma-linux "
+"install --retry-failed` — it removes the bad archive from {destination} "
+"and lets the engine redownload it."
+msgstr ""
+
+#, python-brace-format
+msgid " (was installing {name})"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"ModDB — or your network — did not answer{context}, even after gamma-"
+"launcher's own retries. This isn't specific to one mod: wait a few "
+"minutes and run the same command again, it resumes where it stopped "
+"(nothing already downloaded is re-fetched)."
 msgstr ""
 
 msgid ""
@@ -1019,6 +1130,16 @@ msgstr ""
 msgid ""
 "Retry the same command: the cache already downloaded and verified is not "
 "re-downloaded."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"The file dropped at {path} (for « {mod} ») does not have the expected "
+"MD5.\n"
+"  expected: {expected}\n"
+"  actual:   {actual}\n"
+"→ Check you downloaded the right file from the ModDB page (not an ad or a"
+" wrong mirror), then run `install --retry-failed` again."
 msgstr ""
 
 msgid "Native Steam detected"
@@ -1136,7 +1257,9 @@ msgid "no Vulkan device detected"
 msgstr ""
 
 #, python-brace-format
-msgid "GTK4/libadwaita (PyGObject) unavailable: {error} (interpreter: {executable})"
+msgid ""
+"GTK4/libadwaita (PyGObject) unavailable: {error} (interpreter: "
+"{executable})"
 msgstr ""
 
 #, python-brace-format
@@ -2300,13 +2423,19 @@ msgid ""
 " protontricks, docs/INSTALL-MANUAL.md §6.1-6.2"
 msgstr ""
 
-msgid ""
-"no Proton build (neither GE in compatibilitytools.d, nor Steam's Proton "
-"Experimental)"
+#, python-brace-format
+msgid "`{hint}` downloads the latest GE-Proton release (checksum verified)"
 msgstr ""
 
 #, python-brace-format
-msgid "`{hint}` downloads the latest GE-Proton release (checksum verified)"
+msgid ""
+"{name} detected, but it has no protonfixes and cannot be used to repair "
+"the prefix — a GE-Proton build will be downloaded"
+msgstr ""
+
+msgid ""
+"no Proton build (neither GE in compatibilitytools.d, nor Steam's Proton "
+"Experimental)"
 msgstr ""
 
 msgid "Prefix"
@@ -2365,6 +2494,17 @@ msgstr ""
 msgid "The prefix needs repairing (--repair)."
 msgstr ""
 
+msgid "purging the shader cache"
+msgstr ""
+
+#, python-brace-format
+msgid "Purge failed: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "Shader cache purged: {size} freed ({path}).\n"
+msgstr ""
+
 msgid "repairing the prefix"
 msgstr ""
 
@@ -2380,6 +2520,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Unreadable checksum file for {release} ({url})"
+msgstr ""
+
+#, python-brace-format
+msgid "No published archive found for {release} ({error})"
 msgstr ""
 
 #, python-brace-format

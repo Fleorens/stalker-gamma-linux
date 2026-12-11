@@ -225,6 +225,37 @@ def test_run_update_warns_on_unverifiable_archives_but_succeeds(
     assert "Could not find Filename in https://moddb/x" in warnings[0]
 
 
+def test_run_update_separates_missing_archives_from_moddb_mismatches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A skipped mod's missing archive is not reported as a ModDB problem.
+
+    Neither warning tells the user to rerun the update: a page that no longer
+    matches GAMMA's mod list fails the same way on the next run.
+    """
+    for name in ("update_gamma", "remove_reshade", "purge_shader_cache"):
+        monkeypatch.setattr(engine, name, lambda *a, **k: None)
+    monkeypatch.setattr(
+        engine,
+        "verify",
+        lambda *a, **k: (
+            "Could not find Filename in https://moddb/x",
+            "Hash verification failed since FDDARD_FIX.7z does not exist",
+            "Skipping y.7z since ModDB info do not match download url",
+        ),
+    )
+    reporter = _RecordingReporter()
+
+    assert orchestrator.run_update(tmp_path, reporter=reporter) == 0
+
+    moddb, missing = [message for kind, message in reporter.events if kind == "warn"]
+    assert "2 mod(s)" in moddb
+    assert "FDDARD_FIX.7z" not in moddb
+    assert "1 archive(s)" in missing
+    assert "FDDARD_FIX.7z" in missing
+    assert "again later" not in moddb + missing
+
+
 class TestRecordingModDownloadFailuresOnUpdate:
     """`run_update` mémorise aussi les échecs de mod nommés, comme `run_install`.
 
