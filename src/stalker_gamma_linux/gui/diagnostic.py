@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from stalker_gamma_linux.environment.commands import INSTALL_COMMANDS
 from stalker_gamma_linux.environment.distro import Distro, DistroFamily
-from stalker_gamma_linux.environment.models import Requirement, Status
+from stalker_gamma_linux.environment.models import DISK_SPACE_KEY, Requirement, Status
 from stalker_gamma_linux.gui.tones import Tone
 from stalker_gamma_linux.i18n import _, ngettext
 
@@ -82,6 +82,9 @@ def accordion_rows(
     rows: list[DiagnosticRow] = []
     for requirement in requirements:
         text, tone = status_display(requirement.status)
+        if requirement.key == DISK_SPACE_KEY and requirement.status is Status.MISSING:
+            # "Absent" reads wrong for a volume that is there but too small.
+            text = _("Not enough space")
         command, umu_install = _fix_for(requirement, family)
         rows.append(
             DiagnosticRow(

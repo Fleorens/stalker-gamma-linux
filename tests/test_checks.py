@@ -343,6 +343,7 @@ def test_check_disk_space_not_enough(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert requirement.status is Status.MISSING
     assert requirement.install_hint is not None
+    assert requirement.key == "disk-space"
 
 
 def test_check_disk_space_walks_up_to_existing_ancestor(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -5,7 +5,7 @@ these functions decide (T23 slice 5, design §3).
 """
 
 from stalker_gamma_linux.environment.distro import Distro, DistroFamily
-from stalker_gamma_linux.environment.models import Requirement, Status
+from stalker_gamma_linux.environment.models import DISK_SPACE_KEY, Requirement, Status
 from stalker_gamma_linux.gui import diagnostic
 from stalker_gamma_linux.gui.tones import Tone
 
@@ -85,6 +85,14 @@ class TestAccordionRows:
         rows = diagnostic.accordion_rows(
             [_requirement(name="Disk space", key=None)], DistroFamily.FEDORA
         )
+        assert rows[0].has_fix is False
+
+    def test_short_disk_space_says_not_enough_space(self) -> None:
+        rows = diagnostic.accordion_rows(
+            [_requirement(name="Disk space", key=DISK_SPACE_KEY)], DistroFamily.FEDORA
+        )
+        assert rows[0].status_text == "Not enough space"
+        assert rows[0].tone is Tone.WARN
         assert rows[0].has_fix is False
 
     def test_unknown_family_falls_back_to_flatpak(self) -> None:
