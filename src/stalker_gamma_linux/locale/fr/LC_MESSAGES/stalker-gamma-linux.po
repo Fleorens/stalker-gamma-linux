@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 09:26+0100\n"
+"POT-Creation-Date: 2026-12-12 12:20+0100\n"
 "PO-Revision-Date: 2026-07-26 10:23+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2255,36 +2255,8 @@ msgstr "NOUVELLE INSTALLATION"
 msgid "Install to"
 msgstr "Installer dans"
 
-msgid "Choose another directory"
-msgstr "Choisir un autre répertoire"
-
-msgid "Checking…"
-msgstr "Vérification…"
-
-msgid "Diagnostic"
-msgstr "Diagnostic"
-
-msgid "Install them before starting — the install cannot succeed without them."
-msgstr ""
-"Installe-les avant de démarrer — l'installation ne peut pas aboutir sans "
-"eux.Installe-les avant de démarrer — l'installation ne peut pas aboutir "
-"sans eux."
-
-msgid "« Play directly » menu entry"
-msgstr "Entrée de menu « jouer directement »"
-
-msgid "In addition to the launcher (already in your menu)"
-msgstr "En plus du launcher (déjà dans ton menu)"
-
-msgid "Add to the Steam library"
-msgstr "Ajouter à la bibliothèque Steam"
-
-msgid ""
-"Entry + artwork, for Gaming Mode and the Steam Deck. Steam must be closed"
-" when the install reaches that step."
-msgstr ""
-"Entrée + artwork, pour le Gaming Mode et le Steam Deck. Steam doit être "
-"fermé quand l'installation atteint cette étape."
+msgid "Change…"
+msgstr "Changer…"
 
 msgid "ALREADY ON DISK"
 msgstr "DÉJÀ SUR LE DISQUE"
@@ -2301,9 +2273,6 @@ msgstr "CHOISIR LE DOSSIER"
 
 msgid "Unusable directory"
 msgstr "Répertoire inutilisable"
-
-msgid "All present"
-msgstr "Tous présents"
 
 msgid "Choose the install directory"
 msgstr "Choisir le répertoire d'installation"
@@ -3606,4 +3575,3 @@ msgstr "type de champ inconnu 0x{type_id:02x} — refus de deviner sa longueur"
 #, python-brace-format
 msgid "nesting deeper than {limit} levels"
 msgstr "imbrication de plus de {limit} niveaux"
-

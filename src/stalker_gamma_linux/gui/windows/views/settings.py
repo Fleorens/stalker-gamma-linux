@@ -215,17 +215,17 @@ class SettingsView(ContentPage):
     def _build_actions(
         self, on_uninstall: Callable[[], None], on_about: Callable[[], None]
     ) -> Gtk.Widget:
-        """The bottom of the screen: Uninstall… and About, as the placeholder had them."""
-        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.START)
+        """The bottom of the screen: Uninstall… and About side by side."""
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, halign=Gtk.Align.START)
         uninstall = Gtk.Button(label=_("Uninstall…"))
         uninstall.add_css_class("btn-outline")
         uninstall.connect("clicked", lambda *_: on_uninstall())
         about = Gtk.Button(label=_("About"))
         about.add_css_class("btn-outline")
         about.connect("clicked", lambda *_: on_about())
-        column.append(uninstall)
-        column.append(about)
-        return column
+        row.append(uninstall)
+        row.append(about)
+        return row
 
     # -- state ------------------------------------------------------------------
 

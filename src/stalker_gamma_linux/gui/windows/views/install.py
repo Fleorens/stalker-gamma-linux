@@ -3,7 +3,7 @@
 Two pages in one stack:
 
 - **target**: the two cards of the design — "Fresh install" (numbered steps,
-  volume chips, space gauge with the 160 GiB tick, prerequisites, options,
+  volume chips, path ↔ free-space verdict, space gauge with the 160 GiB tick,
   START INSTALL / RESUME INSTALL / NOT ENOUGH SPACE) and "Already on disk"
   (the import flow: folder picker → adoption plan → confirmation);
 - **running**: one card with the percent, the bar, elapsed / remaining time,
@@ -96,7 +96,6 @@ class InstallView(ContentPage):
         on_start: Callable[[prefs.Preferences], None],
         on_path_chosen: Callable[[Path], None],
         on_adopted: Callable[[Path], None],
-        on_show_diagnostic: Callable[[], None] | None = None,
         on_play: Callable[[], None],
         on_task_finished: Callable[[int], None],
     ) -> None:
@@ -104,7 +103,6 @@ class InstallView(ContentPage):
         self._on_start = on_start
         self._on_path_chosen = on_path_chosen
         self._on_adopted = on_adopted
-        self._on_show_diagnostic = on_show_diagnostic
         self._on_play = on_play
         self._on_task_finished = on_task_finished
 
@@ -155,9 +153,9 @@ class InstallView(ContentPage):
     def _build_target_page(self) -> Gtk.Widget:
         columns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
         columns.set_homogeneous(True)
+        # No start/end margin: the two cards start at the same x as the view
+        # header (an indent here pushed them right of it).
         columns.set_margin_bottom(26)
-        columns.set_margin_start(26)
-        columns.set_margin_end(26)
         columns.append(self._build_fresh_column())
         columns.append(self._build_import_card())
         return columns
@@ -226,24 +224,24 @@ class InstallView(ContentPage):
         self._chips.set_halign(Gtk.Align.START)
         card.append(self._chips)
 
-        # The path row carries only the path and the free-space verdict (the
-        # design's "path ↔ verdict" row); the picker used to sit in the same
-        # row and squeezed the middle-ellipsized path down to "/… A".
+        # The path row carries the path, the free-space verdict and the picker:
+        # the picker is a small text link at the right of the path line (design),
+        # compact enough that the middle-ellipsized path keeps its room.
         path_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self._path_label = Gtk.Label(label="", xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._path_label.add_css_class("path-label")
         self._path_label.set_hexpand(True)
         self._verdict_label = Gtk.Label(label="", xalign=1)
         self._verdict_label.set_valign(Gtk.Align.CENTER)
+        choose_button = Gtk.Button(label=_("Change…"))
+        choose_button.add_css_class("flat")
+        choose_button.add_css_class("text-link")
+        choose_button.set_valign(Gtk.Align.CENTER)
+        choose_button.connect("clicked", self._on_choose_target_clicked)
         path_row.append(self._path_label)
         path_row.append(self._verdict_label)
+        path_row.append(choose_button)
         card.append(path_row)
-
-        choose_button = Gtk.Button(label=_("Choose another directory"))
-        choose_button.add_css_class("btn-outline")
-        choose_button.set_halign(Gtk.Align.START)
-        choose_button.connect("clicked", self._on_choose_target_clicked)
-        card.append(choose_button)
 
         gauge_overlay = Gtk.Overlay()
         self._gauge = Gtk.ProgressBar()
@@ -264,43 +262,9 @@ class InstallView(ContentPage):
         caption.add_css_class("dim-label")
         card.append(caption)
 
-        prereq_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        self._prereq_lamp = Lamp(Tone.MUTED)
-        self._prereq_label = Gtk.Label(label=_("Checking…"), xalign=0, wrap=True)
-        self._prereq_label.set_hexpand(True)
-        self._diagnostic_button = Gtk.Button(label=_("Diagnostic"))
-        self._diagnostic_button.add_css_class("flat")
-        self._diagnostic_button.add_css_class("text-link")
-        self._diagnostic_button.set_valign(Gtk.Align.CENTER)
-        self._diagnostic_button.set_visible(False)
-        self._diagnostic_button.connect("clicked", self._on_show_diagnostic_clicked)
-        prereq_row.append(self._prereq_lamp)
-        prereq_row.append(self._prereq_label)
-        prereq_row.append(self._diagnostic_button)
-        card.append(prereq_row)
-
-        self._prereq_note = Gtk.Label(
-            label=_("Install them before starting — the install cannot succeed without them."),
-            xalign=0,
-            wrap=True,
-        )
-        self._prereq_note.add_css_class("dim-label")
-        self._prereq_note.set_visible(False)
-        card.append(self._prereq_note)
-
-        self._shortcut_switch = self._option_row(
-            card,
-            _("« Play directly » menu entry"),
-            _("In addition to the launcher (already in your menu)"),
-        )
-        self._steam_switch = self._option_row(
-            card,
-            _("Add to the Steam library"),
-            _(
-                "Entry + artwork, for Gaming Mode and the Steam Deck. "
-                "Steam must be closed when the install reaches that step."
-            ),
-        )
+        # No prerequisites line and no option switches on the card: the header
+        # pill already carries the prerequisite count, and the shortcut/Steam
+        # options live in Settings (the install reads the saved preferences).
 
         self._start_button = Gtk.Button(label=_("START INSTALL"))
         self._start_button.add_css_class("btn-primary")
@@ -309,27 +273,6 @@ class InstallView(ContentPage):
         self._start_button.connect("clicked", self._on_start_clicked)
         card.append(self._start_button)
         return card
-
-    def _option_row(self, card: Gtk.Box, title: str, subtitle: str) -> Gtk.Switch:
-        """An option row (title, subtitle, toggle); returns its switch."""
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        texts.set_hexpand(True)
-        title_label = Gtk.Label(label=title, xalign=0, wrap=True)
-        title_label.add_css_class("row-title")
-        subtitle_label = Gtk.Label(label=subtitle, xalign=0, wrap=True)
-        subtitle_label.add_css_class("row-detail")
-        texts.append(title_label)
-        texts.append(subtitle_label)
-        switch = Gtk.Switch()
-        switch.add_css_class("toggle")
-        switch.set_valign(Gtk.Align.CENTER)
-        switch.set_halign(Gtk.Align.END)
-        switch.connect("notify::active", self._on_options_changed)
-        row.append(texts)
-        row.append(switch)
-        card.append(row)
-        return switch
 
     def _build_import_card(self) -> Gtk.Widget:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
@@ -369,7 +312,8 @@ class InstallView(ContentPage):
         card.append(note)
 
         # No spacer: the button follows the note right away (prototype), so
-        # at 1060x720 the card and its button are visible without scrolling.
+        # at the default window size the card and its button are visible
+        # without scrolling.
         choose_folder = Gtk.Button(label=_("CHOOSE FOLDER"))
         choose_folder.add_css_class("btn-outline")
         choose_folder.set_size_request(-1, 46)
@@ -383,8 +327,6 @@ class InstallView(ContentPage):
         """Push the current preferences and persisted install state into the card."""
         self._preferences = preferences
         self._install_state = install_state
-        self._shortcut_switch.set_active(preferences.create_direct_shortcut)
-        self._steam_switch.set_active(preferences.add_to_steam)
         self._refresh_target()
 
     def show_target_page(self) -> None:
@@ -405,8 +347,10 @@ class InstallView(ContentPage):
         self._refresh_plan()
 
     def _refresh_plan(self) -> None:
-        shortcut = self._shortcut_switch.get_active()
-        steam = self._steam_switch.get_active()
+        # The shortcut/Steam options live in Settings now: the plan follows the
+        # saved preferences, not switches on the card.
+        shortcut = self._preferences.create_direct_shortcut
+        steam = self._preferences.add_to_steam
         for index, (badge, done) in enumerate(
             zip(
                 self._step_badges,
@@ -480,15 +424,11 @@ class InstallView(ContentPage):
         self._on_path_chosen(chosen)
         self._start_prerequisites_probe()
 
-    def _on_options_changed(self, _switch: Gtk.Switch, *_args: object) -> None:
-        self._refresh_plan()
-
     def _on_start_clicked(self, _button: Gtk.Button) -> None:
-        updated = self._preferences.with_create_direct_shortcut(
-            self._shortcut_switch.get_active()
-        ).with_add_to_steam(self._steam_switch.get_active())
-        prefs.save_preferences(updated)
-        self._on_start(updated)
+        # The install uses the saved preferences as-is (the options live in
+        # Settings); saving first keeps the install path picked via the chips.
+        prefs.save_preferences(self._preferences)
+        self._on_start(self._preferences)
 
     # -- prerequisites probe ------------------------------------------------------
 
@@ -507,11 +447,6 @@ class InstallView(ContentPage):
         self._probe_target = target
         self._probe_in_flight = True
         self._blockers = None
-        self._prereq_lamp.set_tone(Tone.MUTED)
-        self._prereq_lamp.set_blinking(True)
-        self._prereq_label.set_label(_("Checking…"))
-        self._prereq_note.set_visible(False)
-        self._diagnostic_button.set_visible(False)
         self._update_start_sensitivity()
 
         def probe() -> None:
@@ -524,24 +459,11 @@ class InstallView(ContentPage):
         if generation != self._probe_generation:
             return False
         self._probe_in_flight = False
+        # The blockers only gate START: the header pill already carries the
+        # prerequisite count, so the card shows no prerequisites line.
         self._blockers = blockers
-        if blockers:
-            self._prereq_lamp.set_tone(Tone.ERROR)
-            self._prereq_lamp.set_blinking(False)
-            names = ", ".join(requirement.name for requirement in blockers)
-            self._prereq_label.set_label(names)
-            self._prereq_note.set_visible(True)
-            self._diagnostic_button.set_visible(self._on_show_diagnostic is not None)
-        else:
-            self._prereq_lamp.set_tone(Tone.OK)
-            self._prereq_lamp.set_blinking(False)
-            self._prereq_label.set_label(_("All present"))
         self._update_start_sensitivity()
         return False
-
-    def _on_show_diagnostic_clicked(self, _button: Gtk.Button) -> None:
-        if self._on_show_diagnostic is not None:
-            self._on_show_diagnostic()
 
     # -- folder pickers -----------------------------------------------------------
 

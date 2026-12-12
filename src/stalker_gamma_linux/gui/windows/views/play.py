@@ -60,15 +60,20 @@ class PlayView(Gtk.Box):
     ) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
 
-        # Vertically centred left column: the clamp keeps the 640px cap, the
-        # box centres it in the view area (valign applies because the clamp
-        # does not vexpand).
+        # Vertically centred left column. A plain Gtk.Box parks a non-vexpand
+        # child at the top, so the column goes into an overlay instead: the
+        # empty vexpanding main child fills the view area and the clamp, centred
+        # by valign, floats in the middle. The clamp keeps the 640px cap and
+        # stays at the left (halign START).
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
         column.add_css_class("play-column")
         clamp = Adw.Clamp(child=column, maximum_size=640)
         clamp.set_halign(Gtk.Align.START)
         clamp.set_valign(Gtk.Align.CENTER)
-        self.append(clamp)
+        overlay = Gtk.Overlay(hexpand=True, vexpand=True)
+        overlay.set_child(Gtk.Box(hexpand=True, vexpand=True))
+        overlay.add_overlay(clamp)
+        self.append(overlay)
 
         self._append_logo(column)
         self._status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)

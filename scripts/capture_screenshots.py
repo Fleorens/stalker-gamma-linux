@@ -26,7 +26,7 @@ Two capture sets:
 - English (`--language en`): one capture per view, named after the view
   (`play.png`, `install.png`, `diagnostic.png`, ...).
 
-Usage: python scripts/capture_screenshots.py [output] [--language fr|en]
+Usage: python scripts/capture_screenshots.py [output] [--language fr|en] [--size WIDTHxHEIGHT]
 """
 
 from __future__ import annotations
@@ -56,7 +56,8 @@ from gi.repository import Adw, GLib, Gsk, Gtk  # noqa: E402
 DEMO_ROOT = Path("/home/stalker/Games/GAMMA")
 DEMO_MODS = 728
 DEMO_ACTIVE_MODS = 579
-SIZE = (1060, 720)
+# Capture size; overridden by --size (WIDTHxHEIGHT) on the command line.
+SIZE = (1280, 800)
 _MAP_TIMEOUT_SECONDS = 5.0
 _SETTLE_ITERATIONS = 400
 # A mapped window can still snapshot empty under offscreen rendering; retrying
@@ -519,6 +520,7 @@ _ENGLISH_CAPTURES = (
 
 
 def main() -> int:
+    global SIZE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "output",
@@ -527,7 +529,17 @@ def main() -> int:
         type=Path,
     )
     parser.add_argument("--language", default="fr", help="gettext locale for the captures")
+    parser.add_argument(
+        "--size",
+        default="1280x800",
+        help="capture size as WIDTHxHEIGHT, e.g. 1920x1080 (default 1280x800)",
+    )
     arguments = parser.parse_args()
+    # Every capture goes through `SIZE`, so one parse here covers the whole run.
+    width, separator, height = arguments.size.partition("x")
+    if not separator or not width.isdigit() or not height.isdigit():
+        parser.error("--size must be WIDTHxHEIGHT, e.g. 1280x800")
+    SIZE = (int(width), int(height))
     os.environ["LANGUAGE"] = arguments.language
 
     arguments.output.mkdir(parents=True, exist_ok=True)

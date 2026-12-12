@@ -20,8 +20,9 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
+gi.require_version("GdkPixbuf", "2.0")
 
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
 from stalker_gamma_linux.gui import theme  # noqa: E402
 from stalker_gamma_linux.gui.navigation import (  # noqa: E402
@@ -118,24 +119,54 @@ class Shell(Gtk.Overlay):
         page.add_overlay(veil)
         return page
 
+    def _header_logo(self) -> Gtk.Widget | None:
+        """The header logo, or None when the asset is missing.
+
+        Decoded straight at the 63x30 display size: a picture's natural size
+        follows the texture's intrinsic size (size_request only sets the
+        minimum), so a larger decode — say 2x for HiDPI — grows the header
+        with the logo instead of leaving it at its 56px minimum. Measured: a
+        60px-tall decode reports a 126x60 natural size and an 83px header.
+        """
+        try:
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                str(theme.asset("logo.png")), 63, 30, True
+            )
+        except GLib.Error:
+            return None
+        if pixbuf is None:
+            return None
+        picture = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(pixbuf))
+        picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+        picture.set_can_shrink(True)
+        picture.set_size_request(63, 30)
+        # Centered and non-expanding: the button must not stretch the artwork
+        # with the window width, which would grow the header past its 56px.
+        picture.set_halign(Gtk.Align.CENTER)
+        picture.set_valign(Gtk.Align.CENTER)
+        picture.set_hexpand(False)
+        picture.set_vexpand(False)
+        return picture
+
     def _build_header(self, header: Adw.HeaderBar) -> None:
         """Logo on the left, nav links as title widget, status pill on the right."""
-        texture = theme.texture("logo.png")
-        if texture is None:  # incomplete package: fall back to a wordmark
-            logo: Gtk.Widget = Gtk.Label(label="GAMMA")
-        else:
-            logo = Gtk.Picture.new_for_paintable(texture)
-            logo.set_content_fit(Gtk.ContentFit.CONTAIN)
-            logo.set_can_shrink(True)
-            logo.set_size_request(-1, 30)
+        logo = self._header_logo()
+        if logo is None:  # incomplete package: fall back to a wordmark
+            logo = Gtk.Label(label="GAMMA")
         logo_button = Gtk.Button(child=logo)
         logo_button.add_css_class("flat")
         logo_button.set_tooltip_text(_("Play"))
+        # Keep the logo button at its natural size: stretched to the header
+        # height it would grow the header with the window instead of 56px.
+        logo_button.set_valign(Gtk.Align.CENTER)
+        logo_button.set_hexpand(False)
+        logo_button.set_vexpand(False)
         logo_button.connect("clicked", lambda _b: self._navigate(Screen.PLAY))
         header.pack_start(logo_button)
         self._logo_button = logo_button
 
         nav_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        nav_box.set_valign(Gtk.Align.CENTER)
         for index, screen in enumerate(Screen):
             if index > 0:
                 sep = Gtk.Label(label="|")
@@ -144,6 +175,9 @@ class Shell(Gtk.Overlay):
             button = Gtk.Button()
             button.add_css_class("flat")
             button.add_css_class("nav-link")
+            # Centred at the 32px link height: stretched to the header height,
+            # the focus ring would box the whole header instead of the label.
+            button.set_valign(Gtk.Align.CENTER)
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
             row.append(Gtk.Label(label=screen_info(screen).nav_label))
             dot = Gtk.Box()

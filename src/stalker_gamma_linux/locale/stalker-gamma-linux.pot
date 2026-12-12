@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 09:26+0100\n"
+"POT-Creation-Date: 2026-12-12 12:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1924,30 +1924,7 @@ msgstr ""
 msgid "Install to"
 msgstr ""
 
-msgid "Choose another directory"
-msgstr ""
-
-msgid "Checking…"
-msgstr ""
-
-msgid "Diagnostic"
-msgstr ""
-
-msgid "Install them before starting — the install cannot succeed without them."
-msgstr ""
-
-msgid "« Play directly » menu entry"
-msgstr ""
-
-msgid "In addition to the launcher (already in your menu)"
-msgstr ""
-
-msgid "Add to the Steam library"
-msgstr ""
-
-msgid ""
-"Entry + artwork, for Gaming Mode and the Steam Deck. Steam must be closed"
-" when the install reaches that step."
+msgid "Change…"
 msgstr ""
 
 msgid "ALREADY ON DISK"
@@ -1962,9 +1939,6 @@ msgid "CHOOSE FOLDER"
 msgstr ""
 
 msgid "Unusable directory"
-msgstr ""
-
-msgid "All present"
 msgstr ""
 
 msgid "Choose the install directory"

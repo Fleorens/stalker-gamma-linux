@@ -56,8 +56,8 @@ from stalker_gamma_linux.report_bundle import version_line  # noqa: E402
 
 # Comfortable on a Steam Deck screen (1280x800, often borderless fullscreen in
 # Gaming Mode) while staying reasonable on a desktop.
-_DEFAULT_WIDTH = 1060
-_DEFAULT_HEIGHT = 720
+_DEFAULT_WIDTH = 1280
+_DEFAULT_HEIGHT = 800
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -68,7 +68,7 @@ class MainWindow(Adw.ApplicationWindow):
             default_width=_DEFAULT_WIDTH,
             default_height=_DEFAULT_HEIGHT,
         )
-        self.set_size_request(760, 560)
+        self.set_size_request(960, 640)
         self._preferences = prefs.load_preferences()
         self._current_state: viewmodel.MainWindowState | None = None
         self._job_running = False
@@ -103,6 +103,15 @@ class MainWindow(Adw.ApplicationWindow):
         # source so the timeout never fires on destroyed widgets.
         self.connect("destroy", lambda *_: self._play_runner.stop())
         self._refresh_status()
+        # GTK assigns initial focus when the window is mapped, after __init__
+        # has run: the CTA's grab_focus in `_refresh_status` happens before the
+        # window is mapped, so re-assert it once mapped (the ring lands on the
+        # PLAY button, not on whatever widget GTK focuses first).
+        self.connect("map", self._on_window_mapped)
+
+    def _on_window_mapped(self, *_args: object) -> None:
+        """Re-assert the initial focus on the PLAY button at map time."""
+        self._play_view.cta.grab_focus()
 
     # -- construction ---------------------------------------------------------
 
@@ -155,7 +164,6 @@ class MainWindow(Adw.ApplicationWindow):
             on_start=self._on_install_started,
             on_path_chosen=self._on_install_path_chosen,
             on_adopted=self._on_install_adopted,
-            on_show_diagnostic=self._show_diagnostic,
             on_play=lambda: self._on_navigate(Screen.PLAY),
             on_task_finished=self._on_install_task_finished,
         )

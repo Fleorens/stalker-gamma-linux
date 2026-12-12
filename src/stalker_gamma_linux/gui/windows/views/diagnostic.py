@@ -22,7 +22,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from stalker_gamma_linux import doctor, report_bundle  # noqa: E402
 from stalker_gamma_linux.environment import shader_cache  # noqa: E402
@@ -237,8 +237,11 @@ class DiagnosticView(ContentPage):
         texts.set_hexpand(True)
         name = Gtk.Label(label=row.name, xalign=0)
         name.add_css_class("row-title")
-        detail = Gtk.Label(label=row.detail, xalign=0, wrap=True)
+        # One line, ellipsized at the end: the full text lives in the tooltip,
+        # so every row stays compact (design: rows ≥56px).
+        detail = Gtk.Label(label=row.detail, xalign=0, ellipsize=Pango.EllipsizeMode.END)
         detail.add_css_class("row-detail")
+        detail.set_tooltip_text(row.detail)
         texts.append(name)
         texts.append(detail)
         status = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
