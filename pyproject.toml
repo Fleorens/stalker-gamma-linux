@@ -67,6 +67,9 @@ stalker_gamma_linux = [
     "gui/theme/style.css",
     # CRT scanline tile, resolved by `url()` next to style.css.
     "gui/theme/scanlines.png",
+    "gui/theme/fonts/*.ttf",
+    "gui/theme/fonts/*.txt",
+    "gui/theme/fonts/README.md",
     "locale/*/LC_MESSAGES/*.mo",
 ]
 

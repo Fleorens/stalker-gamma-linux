@@ -10,6 +10,8 @@ bureautique claire.
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import importlib.resources
 import logging
 from functools import lru_cache
@@ -25,7 +27,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from stalker_gamma_linux.logging_setup import LOGGER_NAME  # noqa: E402
 
-__all__ = ["asset", "install_theme", "parse_errors", "stylesheet", "texture"]
+__all__ = ["asset", "install_theme", "parse_errors", "register_fonts", "stylesheet", "texture"]
 
 _LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -95,12 +97,44 @@ def parse_errors() -> tuple[str, ...]:
     return tuple(_provider()[1])
 
 
+def _fonts_dir() -> Path:
+    return Path(str(importlib.resources.files("stalker_gamma_linux.gui.theme") / "fonts"))
+
+
+@lru_cache(maxsize=1)
+def register_fonts() -> bool:
+    """Make the bundled fonts (Oswald, IBM Plex) visible to this process.
+
+    GTK CSS has no `@font-face`, and Pango only sees what fontconfig knows:
+    `FcConfigAppFontAddDir` adds the directory to the current configuration
+    for this process only, nothing is installed. It must run before Pango
+    builds its font map (first text layout), hence its call at the top of
+    `install_theme`. False when fontconfig cannot be loaded: style.css then
+    falls back to the Noto stacks.
+    """
+    directory = _fonts_dir()
+    library = ctypes.util.find_library("fontconfig") or "libfontconfig.so.1"
+    try:
+        fontconfig = ctypes.CDLL(library)
+    except OSError as error:
+        _LOGGER.warning("fontconfig introuvable, polices embarquées ignorées : %s", error)
+        return False
+    add_dir = fontconfig.FcConfigAppFontAddDir
+    add_dir.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    add_dir.restype = ctypes.c_int
+    if not add_dir(None, str(directory).encode()):
+        _LOGGER.warning("polices embarquées non chargées depuis %s", directory)
+        return False
+    return True
+
+
 def install_theme() -> None:
     """Force le thème sombre et installe la feuille de style sur l'affichage.
 
     À appeler une fois au démarrage (`Application.do_startup`), après
     l'initialisation de GTK. Sans affichage (tests headless), ne fait rien.
     """
+    register_fonts()
     Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
     display = Gdk.Display.get_default()
     if display is None:
