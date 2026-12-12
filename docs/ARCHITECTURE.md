@@ -756,7 +756,10 @@ result the CLI only prints:
 The header bar carries the logo button (→ PLAY, wordmark fallback when the
 texture is missing), the navigation links as the title widget (flat buttons:
 `nav_label` + a hidden state dot + `|` separators), and the status pill
-(pack_end, → DIAGNOSTIC). A click does not switch views by itself: the shell
+(pack_end, → DIAGNOSTIC). The bar is pinned at 56 px (`.shell-header`
+`min-height`): the logo is decoded at its display size (63×30, via
+`new_from_file_at_scale`) because a 2× decode (126×60) would inflate the bar
+to 83 px. A click does not switch views by itself: the shell
 calls `on_navigate(screen)` when set, and the window decides what that means
 (`MainWindow._on_navigate`):
 
@@ -811,14 +814,17 @@ display widgets (`gui/windows/widgets.py` — `Lamp`, `NumberBadge`,
   that never appears is abandoned silently — the polling stops, no banner. The
   monotonic `now` is supplied by the caller: the module never reads a clock.
 - **INSTALL** (`install.py` + pure `gui/install_view.py`): two pages in one
-  stack. **Target** — the "Fresh install" card (numbered steps, volume chips, a
-  space gauge with the 160 GiB tick, prerequisites, options, START/RESUME
-  INSTALL, or NOT ENOUGH SPACE) and the "Already on disk" card (folder picker →
-  adoption plan → confirmation — the import flow that used to live in a
-  dialog). **Running** — percent, bar, elapsed/remaining, CANCEL (no Pause: the
-  backend cannot pause), the phase timeline and the console; at 100%, "Done.
-  Ready to play." with a PLAY button. The install view owns its task:
-  navigation stays allowed while it runs (the INSTALL nav dot pulses instead).
+  stack. **Target** — the "Fresh install" card (numbered steps, volume chips,
+  a path row with a "Change…" link, a space gauge with the 160 GiB tick,
+  START/RESUME INSTALL, or NOT ENOUGH SPACE) and the "Already on disk" card
+  (folder picker → adoption plan → confirmation — the import flow that used to
+  live in a dialog). No prerequisite line and no option switches on the card:
+  the header pill carries the prerequisite count, and the shortcut/Steam
+  options are read from the saved Settings prefs. **Running** — percent, bar,
+  elapsed/remaining, CANCEL (no Pause: the backend cannot pause), the phase
+  timeline and the console; at 100%, "Done. Ready to play." with a PLAY
+  button. The install view owns its task: navigation stays allowed while it
+  runs (the INSTALL nav dot pulses instead).
 - **DIAGNOSTIC** (`views/diagnostic.py`, pure `gui/diagnostic.py`): the same
   data as `doctor` — `doctor.build_full_report` in a thread, nothing
   recalculated — with the verdict on top, copy-paste remediation commands per
@@ -827,9 +833,12 @@ display widgets (`gui/windows/widgets.py` — `Lamp`, `NumberBadge`,
 - **MODS** (`views/mods.py`, pure `gui/mods_check.py`): the check is
   `integrity.run_verify` in a `BackgroundTask` (~84k files, minutes); the
   counters, finding rows and repair texts come from the pure module, the report
-  arrives via `on_report`. The repair card is a state machine (idle → confirm →
-  running → done) and its promise is `build_repair_plan`'s own split —
-  player-added mods are never in it.
+  arrives via `on_report`. The first pass only records the reference — nothing
+  is compared, the counters stay empty, and a line explains why and what to do
+  next; "Full rehash" is an opt-in checkbox (slower, catches bit rot). The
+  repair card is a state machine (idle → confirm → running → done) and its
+  promise is `build_repair_plan`'s own split — player-added mods are never in
+  it.
 - **BACKUPS** (`views/backups.py`, pure `gui/backups_view.py`): the jobs are the
   CLI's own `backups.run_backup`/`run_restore` in a `BackgroundTask`; the
   restore confirmation is built from `build_restore_plan` — the same dry run the
@@ -884,10 +893,11 @@ modules T08 already had:
   `RECOMMENDED_FREE_BYTES` (250 GiB, upstream recommendation) — both thresholds
   come from `sizing.py` (see "Disk sizing" below), no local constant.
 - **`summary.py`**: compresses the `EnvironmentReport` (7 prerequisites) into
-  the chip "System ready / N missing prerequisites" for the header pill — the
-  collection runs in a thread at startup and on every return from a task.
+  a `SystemSummary` whose `blocking` count feeds the header pill and the
+  DIAGNOSTIC nav dot — the collection runs in a thread at startup and on every
+  return from a task.
 - **`stats.py`**: the figures on the PLAY view — mods **active / installed**
-  ("579 / 728") and launcher version. The denominator comes from a single
+  ("579 / 728"). The denominator comes from a single
   `scandir` on `<root>/gamma/mods` (no recursive descent: MO2 puts a folder per
   mod flat), the numerator from the `modlist.txt` of the `G.A.M.M.A` profile —
   this is the number Mod Organizer itself shows. The separators are excluded
@@ -1000,14 +1010,17 @@ vignette using `zone_void` so the darkening matches the window background.
 Zero cost per frame: one tiled texture, nothing drawn per widget — the point
 under `GSK_RENDERER=cairo`.
 
-**Fonts are not shipped.** Three fallback stacks, each ending in a system
-family: display `"Oswald", "Noto Sans Display Condensed", "Noto Sans",
-sans-serif`; body `"IBM Plex Sans", "Noto Sans", sans-serif` (the window
-default); mono `"IBM Plex Mono", "Noto Sans Mono", monospace`. Two reasons:
-Pango 1.52 on Ubuntu 24.04 cannot register an application font file, and GTK
-CSS has no variables — every `font-family` rule writes its stack literally. A
-machine with the fonts gets the design; a machine without them gets the same
-layout in Noto.
+**Fonts are bundled.** `gui/theme/fonts/` ships Oswald-Variable, IBMPlexSans-
+Variable, IBMPlexMono-Regular and IBMPlexMono-Medium (renamed copies of
+google/fonts at commit `97b86ff…`, unmodified, with their OFL licences).
+`theme.register_fonts()` adds that directory for this process only, via
+fontconfig's `FcConfigAppFontAddDir` (ctypes — nothing is installed on the
+machine), and must run before Pango builds its font map, so `install_theme()`
+calls it first. The three stacks each end in a system family anyway — display
+`"Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif`; body
+`"IBM Plex Sans", "Noto Sans", sans-serif` (the window default); mono
+`"IBM Plex Mono", "Noto Sans Mono", monospace` — so a machine whose fontconfig
+is missing still gets the same layout in Noto.
 
 ### Update detection: read-only, from `raw.githubusercontent.com`
 
@@ -1052,7 +1065,7 @@ failure the task page stays so the user can read the error banner.
 
 ### Window size and Steam Deck (1280×800)
 
-Default window 1060×720 (minimum 760×560 — comfortable in 1280×800, including
+Default window 1280×800 (minimum 960×640 — comfortable in 1280×800, including
 in borderless window of Gaming Mode); main buttons sized for touch (HIG
 recommendation ≥ 44 px); keyboard/gamepad navigation free via the standard GTK4
 focus (Steam Input maps the D-Pad/A onto the arrows/Enter without specific
@@ -1079,7 +1092,9 @@ is built for real, then rendered **off-screen** (`Gtk.WidgetPaintable` +
 `Gsk.CairoRenderer`), without a system capture tool — the result is therefore
 the same under KDE, GNOME or on a CI runner. The window must still be presented
 for the duration of the rendering: GTK allocates and draws nothing until a
-widget is mapped.
+widget is mapped. `--size WIDTHxHEIGHT` (default 1280×800) sets the window
+size; above 1280×1024 the virtual screen must grow with it, under
+`xvfb-run -a -s "-screen 0 1920x1080x24"`.
 
 Two capture sets, selected by `--language`: the default `fr` writes the nine
 historic French-named captures (both install states included); `en` writes one
@@ -1110,7 +1125,7 @@ nothing about what is actually placed on the disk. The `integrity/` package
 covers the other half — “is the install still intact” — that is, the first
 symptom a player reports (“the game has been crashing since yesterday”, after
 another tool overwrote a file or a full disk truncated one). Command
-`verify [--repair]`, plus two buttons in the Diagnostic view of the GUI;
+`verify [--repair]`, plus two buttons in the Mods view of the GUI;
 `integrity.run_verify` is the only entry point, shared word for word by both
 (`Reporter` + `cancel_event`).
 

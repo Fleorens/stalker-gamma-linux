@@ -192,8 +192,8 @@ gamma-launcher purge-shader-cache --anomaly ~/Games/stalker-gamma/anomaly
 ```
 
 Cosmetic equivalent on Linux: **vkBasalt**, now provided by the tool
-with its "ReShade-like" preset (`play --vkbasalt`, or the switch of
-Preferences) — see docs/ARCHITECTURE.md "Performance layers". In
+with its "ReShade-like" preset (`play --vkbasalt`, or the switch in
+the GUI's Settings) — see docs/ARCHITECTURE.md "Performance layers". In
 manual installation: `ENABLE_VKBASALT=1` in front of the launch command, the
 layer then reads your own `~/.config/vkBasalt/vkBasalt.conf`.
 
