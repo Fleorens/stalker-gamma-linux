@@ -16,6 +16,7 @@ from stalker_gamma_linux.environment.models import (
 )
 from stalker_gamma_linux.integrity import repair
 from stalker_gamma_linux.mo2 import instance, modlist_sync
+from stalker_gamma_linux.mo2.modlist_merge import MergeOutcome
 from stalker_gamma_linux.prefix import provision, session
 from stalker_gamma_linux.prefix.proton import ProtonBuild
 from tests.conftest import RecordingReporter
@@ -732,6 +733,35 @@ class TestFusionDeLaModlist:
         assert "1 mod(s) re-enabled/disabled" in text
         assert "1 mod(s) you added put back in place" in text
         assert "1 entry(ies) removed upstream not restored" in text
+
+    def test_on_merge_receives_the_merge_outcome(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The GUI draws its merge report from the outcome `on_merge` receives."""
+        modlist_sync.write_snapshot(tmp_path, "+A\n+B\n+Retire\n")
+        modlist = self._profile(tmp_path, "+A\n-B\n+MonMod\n+Retire\n")
+        self._engine_writes(monkeypatch, modlist, "+A\n+B\n+Nouveau\n")
+        seen: list[MergeOutcome | None] = []
+
+        assert orchestrator.run_update(tmp_path, on_merge=seen.append) == 0
+
+        assert len(seen) == 1
+        outcome = seen[0]
+        assert outcome is not None and outcome.merged
+        assert outcome.reactivated + outcome.deactivated == 1
+        assert outcome.reinserted == 1
+        assert outcome.removed_upstream == 1
+
+    def test_on_merge_gets_none_when_merge_is_off(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Without a merge there is no outcome: the callback still fires once, with None."""
+        modlist = self._profile(tmp_path, "+A\n")
+        self._engine_writes(monkeypatch, modlist, "+A\n")
+        seen: list[MergeOutcome | None] = []
+
+        assert orchestrator.run_update(tmp_path, merge_modlist=False, on_merge=seen.append) == 0
+        assert seen == [None]
 
     def test_no_merge_garde_le_comportement_historique(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

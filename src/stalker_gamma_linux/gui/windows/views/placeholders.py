@@ -5,9 +5,8 @@ these placeholders one by one with the real views. They only keep the existing
 features reachable: the window owns the callbacks, these functions lay out the
 buttons. No business logic here.
 
-MODS and BACKUPS have their own views (`gui/windows/views/mods.py` and
-`gui/windows/views/backups.py`, slice 6); what is left here is the crash
-report, update and settings screens.
+MODS, BACKUPS, the crash report and UPDATE have their own views
+(`gui/windows/views/`, slices 6-8); what is left here is the settings screen.
 """
 
 from __future__ import annotations
@@ -25,9 +24,7 @@ from stalker_gamma_linux.gui.windows.widgets import ContentPage  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
 
 __all__ = [
-    "build_crash_view",
     "build_settings_view",
-    "build_update_view",
 ]
 
 
@@ -53,27 +50,6 @@ def _button(
             button.add_css_class("btn-danger-hover")
     button.connect("clicked", lambda *_: handler())
     return button
-
-
-def build_crash_view(*, on_analyze: Callable[[], None]) -> ContentPage:
-    """Crash report: runs the existing postmortem analysis until slice 8."""
-    page = ContentPage(Screen.CRASH_REPORT)
-    column = _button_column()
-    column.append(_button(_("Analyze the last session"), on_analyze))
-    page.append(column)
-    return page
-
-
-def build_update_view(
-    *, on_check: Callable[[], None], on_update: Callable[[], None]
-) -> ContentPage:
-    """Update screen: the existing check and the existing confirm-update flow."""
-    page = ContentPage(Screen.UPDATE)
-    column = _button_column()
-    column.append(_button(_("Check for updates"), on_check))
-    column.append(_button(_("Update"), on_update))
-    page.append(column)
-    return page
 
 
 def build_settings_view(

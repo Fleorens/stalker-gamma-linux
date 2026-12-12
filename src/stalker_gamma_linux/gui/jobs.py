@@ -27,6 +27,7 @@ from stalker_gamma_linux.environment.performance import Settings
 from stalker_gamma_linux.gui.worker import QueueReporter, ReporterEvent, WorkerEvent
 from stalker_gamma_linux.i18n import _
 from stalker_gamma_linux.mo2 import session as mo2_session
+from stalker_gamma_linux.mo2.modlist_merge import MergeOutcome
 
 JobFunc = Callable[["queue.Queue[WorkerEvent]", threading.Event], int]
 
@@ -72,19 +73,28 @@ def install(target: Path, *, shortcut: bool, steam: bool, proton_release: str | 
     )
 
 
-def update(target: Path) -> Job:
+def update(
+    target: Path,
+    *,
+    merge_modlist: bool = True,
+    on_merge: Callable[[MergeOutcome | None], None] | None = None,
+) -> Job:
     def run(events: queue.Queue[WorkerEvent], cancel_event: threading.Event) -> int:
         return orchestrator.run_update(
-            target, reporter=QueueReporter(events), cancel_event=cancel_event
+            target,
+            reporter=QueueReporter(events),
+            cancel_event=cancel_event,
+            merge_modlist=merge_modlist,
+            on_merge=on_merge,
         )
 
-    # Les libellés viennent d'`orchestrator` : la GUI ne redérive pas la liste
-    # des étapes, elle la lit là où la numérotation est décidée.
+    # Labels come from `orchestrator`: the GUI does not re-derive the step
+    # list, it reads it where the numbering is decided.
     return Job(
         title=_("Update"),
         run=run,
         cancellable=True,
-        phase_labels=tuple(orchestrator.update_phase_labels()),
+        phase_labels=tuple(orchestrator.update_phase_labels(merge_modlist=merge_modlist)),
     )
 
 

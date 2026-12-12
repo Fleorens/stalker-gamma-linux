@@ -1253,3 +1253,112 @@ scrollbar slider:hover {
 .restore-box-error {
   border-left-color: @blood;
 }
+
+/* -- Crash report (v3, design §6) ---------------------------------------------------------- */
+
+/* Verdict card: card surface, hairline border, 4px verdict-coloured left edge.
+ * The tone class comes from `apply_tone` — its global `.tone-*` rule colours
+ * the whole card — so the sentence and the detail set their own colour to
+ * stay neutral: the verdict colour is for the edge and the title only. */
+.verdict-card {
+  background-color: @card;
+  border: 1px solid @line;
+  border-left: 4px solid @line_strong;
+  border-radius: 8px;
+  padding: 22px 26px;
+}
+
+.verdict-card.tone-ok {
+  border-left-color: @rad_bright;
+}
+
+.verdict-card.tone-warn {
+  border-left-color: @amber;
+}
+
+.verdict-card.tone-error {
+  border-left-color: @blood;
+}
+
+.verdict-card.tone-muted {
+  border-left-color: @ink_faint;
+}
+
+/* Uppercase comes from the data (GTK CSS has no text-transform). */
+.verdict-title {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.verdict-sentence {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 16px;
+  color: @ink_2;
+}
+
+.verdict-detail {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 13.5px;
+  color: @ink_faint;
+}
+
+/* Suspect circles: #1 blood with a light number (the one to disable first),
+ * the rest the neutral pending outline. */
+.suspect-circle {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  border: 1px solid @line_strong;
+  color: @ink_faint;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 14px;
+}
+
+.suspect-circle-first {
+  background-color: @blood;
+  border-color: @blood;
+  color: @ink;
+}
+
+/* -- Update view (v3, design §7) ----------------------------------------------------------- */
+
+/* Step cards. The design's auto-fit grid (minmax 180px) is approximated by a
+ * homogeneous Gtk.Grid whose column count comes from the pipeline labels —
+ * the count is known before the run starts. */
+.update-step {
+  background-color: @card;
+  border: 1px solid @line;
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+
+.update-step-running {
+  border-color: @rad_bright;
+}
+
+/* The merge checkbox: the design's 18px check box. */
+.keep-changes check {
+  min-width: 18px;
+  min-height: 18px;
+}
+
+/* Merge report rows: number column then sentence, hairline below. */
+.merge-row {
+  border-bottom: 1px solid @line;
+  min-height: 54px;
+}
+
+.merge-number {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  min-width: 52px;
+}
+
+.merge-sentence {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 16px;
+  color: @ink_2;
+}

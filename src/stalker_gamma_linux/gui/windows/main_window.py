@@ -6,7 +6,9 @@ views and pushes `Job`s into `gui.worker.BackgroundTask` (off the GTK thread):
 
 - the INSTALL view owns its install task (target card → running card);
 - the MODS and BACKUPS views own their own tasks (check/repair, backup/restore);
-- update/MO2 still go through the legacy progress page
+- the UPDATE view owns its update task; the CRASH REPORT view reads the
+  post-mortem on a thread each time it is shown;
+- MO2 still goes through the legacy progress page
   (`progress_view`), which blocks navigation while it owns the window;
 - PLAY runs through `gui.windows.play_runner.PlayRunner` (2s poll, the game
   probe on a worker thread);
@@ -24,7 +26,6 @@ Views not yet ported are transitional placeholders
 from __future__ import annotations
 
 import dataclasses
-import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -33,7 +34,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, Gtk  # noqa: E402
 
 from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE  # noqa: E402
 from stalker_gamma_linux.gui import jobs, prefs, viewmodel  # noqa: E402
@@ -45,18 +46,16 @@ from stalker_gamma_linux.gui.windows.progress_view import ProgressPage  # noqa: 
 from stalker_gamma_linux.gui.windows.shell import Shell  # noqa: E402
 from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult, StartupProbe  # noqa: E402
 from stalker_gamma_linux.gui.windows.uninstall_flow import UninstallFlow  # noqa: E402
-from stalker_gamma_linux.gui.windows.update_flow import UpdateFlow  # noqa: E402
 from stalker_gamma_linux.gui.windows.views import placeholders  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.backups import BackupsView  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.crash_report import CrashReportView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.install import InstallView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.mods import ModsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.play import PlayView  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.update import UpdateView  # noqa: E402
 from stalker_gamma_linux.gui.worker import BackgroundTask  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
-from stalker_gamma_linux.postmortem.analysis import build_postmortem  # noqa: E402
-from stalker_gamma_linux.postmortem.report import format_postmortem  # noqa: E402
-from stalker_gamma_linux.postmortem.result import Postmortem  # noqa: E402
 from stalker_gamma_linux.report_bundle import version_line  # noqa: E402
 
 # Comfortable on a Steam Deck screen (1280x800, often borderless fullscreen in
@@ -81,12 +80,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._shell_state = ShellState()
 
         self._probe = StartupProbe(on_result=self._apply_probe)
-        self._update_flow = UpdateFlow(
-            parent=lambda: self,
-            get_target=lambda: self._preferences.install_path,
-            start_update=self._start_update,
-            show_toast=self._show_toast,
-        )
         self._uninstall_flow = UninstallFlow(
             parent=lambda: self,
             get_target=lambda: self._preferences.install_path,
@@ -98,7 +91,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._toast_overlay.set_child(self._shell)
         self.set_content(self._toast_overlay)
 
-        self._update_action = self._add_action("check-update", self._update_flow.check)
         self._add_action("show-doctor", self._on_show_doctor)
         self._add_action("show-preferences", self._on_show_preferences)
         self._add_action("show-about", self._on_show_about)
@@ -144,14 +136,13 @@ class MainWindow(Adw.ApplicationWindow):
         self._shell.add_view(Screen.MODS, ModsView(target=self._preferences.install_path))
         self._shell.add_view(Screen.BACKUPS, BackupsView(target=self._preferences.install_path))
         self._shell.add_view(
-            Screen.CRASH_REPORT, placeholders.build_crash_view(on_analyze=self._start_postmortem)
+            Screen.CRASH_REPORT, CrashReportView(target=self._preferences.install_path)
         )
-        self._shell.add_view(
-            Screen.UPDATE,
-            placeholders.build_update_view(
-                on_check=self._update_flow.check, on_update=self._update_flow.confirm_update
-            ),
+        self._update_view = UpdateView(
+            target=self._preferences.install_path,
+            on_task_finished=self._on_task_finished,
         )
+        self._shell.add_view(Screen.UPDATE, self._update_view)
         self._shell.add_view(
             Screen.SETTINGS,
             placeholders.build_settings_view(
@@ -166,7 +157,7 @@ class MainWindow(Adw.ApplicationWindow):
         view = PlayView(
             on_play=self._on_play_cta,
             on_mo2=self._start_mo2,
-            on_update=self._update_flow.confirm_update,
+            on_update=lambda: self._on_navigate(Screen.UPDATE),
             # Same guard as the nav links: no view change while a task owns
             # the window.
             on_settings=lambda: self._on_navigate(Screen.SETTINGS),
@@ -203,6 +194,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._show_diagnostic()
             return
         self._shell.show_screen(screen)
+        if screen is Screen.CRASH_REPORT and self._shell_state.crash_unread:
+            # The nav link lands here; the play view's crash banner clears the
+            # dot itself (`play_runner.on_crash_banner`).
+            self._set_crash_unread(False)
         if screen is Screen.INSTALL:
             self._install_view.ensure_prerequisites_probe()
             if not self._install_active:
@@ -214,7 +209,6 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._play_runner.render()
         self._play_view.set_links_installed(result.is_installed)
-        self._update_action.set_enabled(result.is_installed)
         self._install_view.show_state(self._preferences, result.install)
 
         self.set_default_widget(self._play_view.cta)
@@ -236,6 +230,7 @@ class MainWindow(Adw.ApplicationWindow):
             shell_state = dataclasses.replace(
                 shell_state, update_available=result.update_check.is_available
             )
+            self._update_view.set_update_check(result.update_check)
         self._shell_state = shell_state
         self._shell.set_shell_state(self._shell_state)
         self._shell.set_missing_prerequisites(missing)
@@ -351,9 +346,6 @@ class MainWindow(Adw.ApplicationWindow):
 
     # -- long tasks (off the GTK thread) --------------------------------------------
 
-    def _start_update(self) -> None:
-        self._push_job(jobs.update(self._preferences.install_path))
-
     def _start_mo2(self) -> None:
         self._push_job(jobs.mod_organizer(self._preferences.install_path))
 
@@ -362,40 +354,8 @@ class MainWindow(Adw.ApplicationWindow):
         job = jobs.play(self._preferences.install_path, performance=self._preferences.performance)
         self._play_runner.start(job)
 
-    def _start_postmortem(self) -> None:
-        """Analyse the last session, off the GTK thread, and present the verdict.
-
-        Nothing is decided here: `postmortem.build_postmortem` is exactly what
-        `stalker-gamma-linux postmortem` does. The read is bounded (two ends of
-        the journal, a few `stat` on `mods/`) but it touches the disk — so a
-        thread, like the environment probe.
-        """
-        target = self._preferences.install_path
-
-        def worker() -> None:
-            result = build_postmortem(target)
-            GLib.idle_add(self._present_postmortem, result)
-
-        self._show_toast(_("Reading the last session…"))
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _present_postmortem(self, postmortem: Postmortem) -> bool:
-        details = Gtk.TextView(editable=False, cursor_visible=False, monospace=True)
-        details.get_buffer().set_text(format_postmortem(postmortem))
-        # The trace has very long lines: scroll instead of wrapping, a wrapped
-        # trace is no longer copy-pasteable in an issue.
-        scroller = Gtk.ScrolledWindow(min_content_height=320, min_content_width=520)
-        scroller.set_child(details)
-        scroller.add_css_class("console")
-
-        dialog = Adw.AlertDialog(heading=_("Last game session"))
-        dialog.set_extra_child(scroller)
-        dialog.add_response("close", _("Close"))
-        dialog.present(self)
-        return False
-
     def _push_job(self, job: jobs.Job) -> None:
-        """Legacy progress page for update/MO2 (later slices)."""
+        """Legacy progress page for MO2 (later slices)."""
         page = ProgressPage(
             title=job.title,
             task=BackgroundTask(job.run),

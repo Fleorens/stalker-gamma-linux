@@ -443,12 +443,125 @@ def test_crash_banner_starts_hidden(window) -> None:  # type: ignore[no-untyped-
     assert not window._play_view._crash_banner.get_visible()
 
 
-def test_dialogue_post_mortem_se_construit(window, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
-    """Le verdict s'affiche dans un dialogue défilant : la trace ne se replie
-    pas, sinon elle n'est plus recopiable dans une issue."""
+def test_crash_report_view_draws_verdict_trace_and_suspects(tmp_path: Path) -> None:
+    """The v3 CRASH REPORT view (T23 slice 8): `_apply` is what the analysis
+    thread hands back; called directly here, without the worker thread."""
+    from stalker_gamma_linux.gui import crash
+    from stalker_gamma_linux.gui.windows.views.crash_report import CrashReportView
+    from stalker_gamma_linux.postmortem.attribution import Attribution, Suspect
+    from stalker_gamma_linux.postmortem.outcome import SessionEnd, SessionOutcome
     from stalker_gamma_linux.postmortem.result import Finding, Postmortem
 
-    window._present_postmortem(Postmortem(finding=Finding.CLEAN_SESSION, root=tmp_path))
+    suspects = (
+        Suspect(
+            mod="Ballistics overhaul",
+            relative="Ballistics overhaul/gamedata/scripts/grok_bo.script",
+            reference="grok_bo.script",
+        ),
+        Suspect(
+            mod="Weapon tweaks patch",
+            relative="Weapon tweaks patch/gamedata/scripts/grok_bo.script",
+            reference="grok_bo.script",
+        ),
+    )
+    postmortem = Postmortem(
+        finding=Finding.ENGINE_CRASH,
+        root=tmp_path,
+        session=SessionEnd(
+            outcome=SessionOutcome.ENGINE_CRASH,
+            excerpt=("FATAL ERROR", "stack trace:"),
+        ),
+        attribution=Attribution(suspects=suspects),
+    )
+
+    view = CrashReportView(target=tmp_path)
+    view._apply(0, postmortem)
+
+    assert not view._status.get_visible()
+    assert view._results.get_visible()
+    verdict_card, section = _children(view._results)
+    # The card carries the verdict tone (ENGINE_CRASH → error) and its title.
+    assert "verdict-card" in verdict_card.get_css_classes()
+    assert "tone-error" in verdict_card.get_css_classes()
+    card = crash.verdict(postmortem)
+    title, _sentence, *_rest = _children(verdict_card)
+    assert title.get_label() == card.title
+    # The section: trace scroller first, suspects column second — one circle
+    # per suspect, the first one coloured (the mod to disable first), then the
+    # footnote.
+    trace_scroller, suspects_column = _children(section)
+    assert "console" in trace_scroller.get_css_classes()
+    rows = _children(suspects_column)
+    assert len(rows) == len(suspects) + 1  # circles + footnote
+    circles = [child for child in _children(rows[0]) if "suspect-circle" in child.get_css_classes()]
+    assert circles and "suspect-circle-first" in circles[0].get_css_classes()
+
+
+def test_update_view_runs_off_the_thread_and_reports_the_merge(tmp_path: Path, monkeypatch) -> None:
+    """The v3 UPDATE view (T23 slice 8): the header button drives one
+    `run_update` pass — UPDATING… while the worker runs, UP TO DATE after,
+    and the merge report rows come from the outcome `on_merge` hands back."""
+    from stalker_gamma_linux import orchestrator
+    from stalker_gamma_linux.gui import update_view
+    from stalker_gamma_linux.gui.windows.views.update import UpdateView
+    from stalker_gamma_linux.mo2.modlist_merge import MergeOutcome
+    from stalker_gamma_linux.updates import UpdateCheck, UpdateStatus
+
+    outcome = MergeOutcome(merged=True, reactivated=2, reinserted=1, removed_upstream=3)
+    labels = orchestrator.update_phase_labels(merge_modlist=True)
+
+    def fake_run_update(
+        _target: Path,
+        *,
+        reporter: object,
+        cancel_event: object,
+        merge_modlist: bool,
+        on_merge: object,
+    ) -> int:
+        for position, label in enumerate(labels, start=1):
+            reporter.step(f"{position}/{len(labels)}", label)  # type: ignore[attr-defined]
+        on_merge(outcome)  # type: ignore[operator]
+        return 0
+
+    monkeypatch.setattr(orchestrator, "run_update", fake_run_update)
+
+    view = UpdateView(target=tmp_path)
+    view.set_update_check(
+        UpdateCheck(
+            status=UpdateStatus.AVAILABLE,
+            detail="",
+            local_version="920",
+            upstream_version="921",
+        )
+    )
+    button = view.header.action_button
+    assert button is not None
+    assert button.get_label() == "UPDATE NOW"
+    assert button.get_sensitive()
+    assert view._keep_changes.get_active()
+
+    button.emit("clicked")
+    assert button.get_label() == "UPDATING…"
+    assert not button.get_sensitive()
+    assert not view._keep_changes.get_sensitive()
+
+    assert view._task is not None
+    view._task.join(timeout=10)
+    # The worker handed the merge outcome back through `GLib.idle_add`: the
+    # test owns the main loop here, so drain it the way GTK would.
+    from gi.repository import GLib
+
+    context = GLib.MainContext.default()
+    while context.pending():
+        context.iteration(False)
+    assert view._panel is not None
+    view._panel._on_poll()
+
+    assert button.get_label() == "UP TO DATE"
+    assert not button.get_sensitive()
+    assert view._keep_changes.get_sensitive()
+    assert view._merge_box.get_visible()
+    assert len(_children(view._merge_box)) == len(update_view.merge_report_rows(outcome))
 
 
 def _stored_backup(tmp_path: Path, *, explicit: bool) -> None:

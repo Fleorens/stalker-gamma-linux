@@ -324,6 +324,143 @@ def _backups(app: Adw.Application, destination: Path) -> None:
     _capture(window, destination)
 
 
+def _demo_crash_postmortem():
+    """A believable crashed session for the CRASH REPORT capture.
+
+    The real case the attribution was measured on: the engine names a visual,
+    two mods provide the file named in the trace — suspects, not proof.
+    """
+    from stalker_gamma_linux.postmortem.attribution import Attribution, Suspect
+    from stalker_gamma_linux.postmortem.outcome import SessionEnd, SessionOutcome
+    from stalker_gamma_linux.postmortem.result import Finding, Postmortem
+
+    reference = "actors\\stalker_nebo\\stalker_nebo3_exohead"
+    return Postmortem(
+        finding=Finding.ENGINE_CRASH,
+        root=DEMO_ROOT,
+        session=SessionEnd(
+            outcome=SessionOutcome.ENGINE_CRASH,
+            excerpt=(
+                "! error in stalker [sim_default_csky_2], profile [dick_…] with visual",
+                f"[{reference}]",
+                "FATAL ERROR",
+                "stack trace:",
+            ),
+        ),
+        attribution=Attribution(
+            suspects=(
+                Suspect(
+                    mod="29- Dux's Innemurable Characters Kit - DuxFortis",
+                    relative=(
+                        "29- Dux's Innemurable Characters Kit - DuxFortis/"
+                        "gamedata/meshes/actors/stalker_nebo/stalker_nebo3_exohead.ogf"
+                    ),
+                    reference=reference,
+                ),
+                Suspect(
+                    mod="31- Fixed Vanilla Models and Textures",
+                    relative=(
+                        "31- Fixed Vanilla Models and Textures/"
+                        "gamedata/meshes/actors/stalker_nebo/stalker_nebo3_exohead.ogf"
+                    ),
+                    reference=reference,
+                ),
+            )
+        ),
+    )
+
+
+def _crash(app: Adw.Application, destination: Path) -> None:
+    """The CRASH REPORT view: verdict card, trace excerpt and the suspects.
+
+    The demonstration root holds no game logs, so the analysis the view runs
+    on "map" is fabricated at module level (the same trick as the space and
+    backups patches): `build_postmortem` is what the view calls at refresh
+    time, whatever triggers the refresh.
+    """
+    from stalker_gamma_linux.gui.navigation import Screen
+    from stalker_gamma_linux.gui.windows.views import crash_report as module
+
+    postmortem = _demo_crash_postmortem()
+    module.build_postmortem = lambda _target: postmortem  # type: ignore[assignment]
+
+    window = _demo_window(app)
+    view = window._shell._views[Screen.CRASH_REPORT]
+    # The "map" refresh only fires once the window is presented; run the
+    # analysis now so the capture does not race the mapping. The present-time
+    # refresh re-renders the same fabricated report — no effect.
+    view.refresh()
+    deadline = time.monotonic() + _MAP_TIMEOUT_SECONDS
+    while time.monotonic() < deadline and not view._results.get_visible():
+        _pump(1)
+    window._shell.show_screen(Screen.CRASH_REPORT)
+    _capture(window, destination)
+
+
+def _update(app: Adw.Application, destination: Path) -> None:
+    """The UPDATE view mid-run: step cards, console and the merge checkbox.
+
+    The run itself blocks (the capture is a snapshot of a download in
+    progress); the events it emits feed the timeline exactly as the worker's
+    `QueueReporter` would.
+    """
+    from stalker_gamma_linux import orchestrator
+    from stalker_gamma_linux.gui import phases
+    from stalker_gamma_linux.gui.navigation import Screen
+    from stalker_gamma_linux.updates import UpdateCheck, UpdateStatus
+
+    def blocked(
+        _target: Path,
+        *,
+        reporter: object,
+        cancel_event: object,
+        merge_modlist: bool,
+        on_merge: object,
+    ) -> int:
+        labels = orchestrator.update_phase_labels(merge_modlist=merge_modlist)
+        for position, label in enumerate(labels, start=1):
+            if position > 2:
+                break  # frozen mid-run: the first step done, the second running
+            reporter.step(f"{position}/{len(labels)}", label)  # type: ignore[attr-defined]
+        reporter.progress("téléchargement des archives ModDB 120/340")  # type: ignore[attr-defined]
+        cancel_event.wait(timeout=30)  # type: ignore[attr-defined]
+        return 0
+
+    orchestrator.run_update = blocked  # type: ignore[assignment]
+
+    window = _demo_window(app)
+    view = window._update_view
+    view.set_update_check(
+        UpdateCheck(
+            status=UpdateStatus.AVAILABLE,
+            detail="",
+            local_version="920",
+            upstream_version="921",
+        )
+    )
+    button = view.header.action_button
+    if button is None:
+        raise RuntimeError("the update view has no action button")
+    button.emit("clicked")
+    task, panel = view._task, view._panel
+    if task is None or panel is None:
+        raise RuntimeError("the update view did not start the task")
+    # The worker emits its events on its own thread: poll until the timeline
+    # shows the first phase done and the second running — then snapshot.
+    deadline = time.monotonic() + _MAP_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        _pump(1)
+        panel._on_poll()
+        timeline = view._timeline
+        if timeline is not None and any(
+            phase.status is phases.PhaseStatus.RUNNING for phase in timeline.phases
+        ):
+            break
+    window._shell.show_screen(Screen.UPDATE)
+    _capture(window, destination)
+    task.cancel()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -347,6 +484,8 @@ def main() -> int:
         ("diagnostic", _doctor),
         ("mods", _mods),
         ("backups", _backups),
+        ("crash-report", _crash),
+        ("update", _update),
     ):
         render(app, arguments.output / f"{name}.png")
     return 0
