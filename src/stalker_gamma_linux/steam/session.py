@@ -7,6 +7,7 @@ un puits différent — Steam plutôt que le menu applications.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from stalker_gamma_linux import output
@@ -87,21 +88,39 @@ def _flatpak_note(results: tuple[AccountResult, ...]) -> str | None:
     return None
 
 
+def _report_error(on_error: Callable[[str], None] | None, message: str) -> None:
+    """Deliver a refusal to the terminal by default, or to the caller's sink.
+
+    The GUI calls this off the GTK thread with a toast as its sink: the refusal
+    must be visible without a terminal nobody is watching.
+    """
+    if on_error is None:
+        output.error(message)
+    else:
+        on_error(message)
+
+
 def run_steam_shortcut(
     target: Path | None = None,
     *,
     remove: bool = False,
     dry_run: bool = False,
     force: bool = False,
+    on_error: Callable[[str], None] | None = None,
 ) -> int:
-    """Commande CLI `steam-shortcut`. 0 au succès, 1 sur refus ou erreur d'écriture."""
+    """The `steam-shortcut` CLI command. 0 on success, 1 on a refusal or a write error.
+
+    `on_error` (optional) receives the refusal message instead of it going to
+    the terminal — the same pattern as the other sessions' optional keyword
+    parameters (T23): the CLI passes nothing, its behaviour does not change.
+    """
     root = target if target is not None else DEFAULT_INSTALL_TARGET
 
     accounts = discover_accounts()
     if not accounts:
         # Message actionnable, pas une exception : « aucun compte » est un état
         # normal d'une machine sans Steam, pas un bug à rapporter.
-        output.error(str(NoSteamAccountError()))
+        _report_error(on_error, str(NoSteamAccountError()))
         return 1
 
     if dry_run:
@@ -117,7 +136,7 @@ def run_steam_shortcut(
                 root, accounts=accounts, dry_run=dry_run, force=force
             )
     except SteamError as error:
-        output.error(str(error))
+        _report_error(on_error, str(error))
         return 1
 
     describe = _describe_remove if remove else _describe_add

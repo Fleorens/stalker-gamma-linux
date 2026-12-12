@@ -247,12 +247,15 @@ def test_install_running_card_folds_events_into_the_timeline(window) -> None:  #
     task.cancel()
 
 
-def test_dialog_preferences(window) -> None:  # type: ignore[no-untyped-def]
-    from stalker_gamma_linux.gui.windows.preferences import PreferencesDialog
-
-    PreferencesDialog(
-        parent_window=window, preferences=prefs.Preferences(), on_saved=lambda _p: None
-    )
+def test_settings_view_builds(window) -> None:  # type: ignore[no-untyped-def]
+    """The SETTINGS screen: four toggle rows, the live command line, kept settings."""
+    labels = _collect_labels(window._settings_view)
+    for title in ("GameMode", "MangoHud", "vkBasalt", "Steam library"):
+        assert title in labels
+    for kept in ("Install directory", "Proton-GE version", "Desktop shortcut"):
+        assert kept in labels
+    # Default preferences: GameMode on (no flag), the two Vulkan layers off.
+    assert window._settings_view._cmd_label.get_label() == "$ stalker-gamma-linux play"
 
 
 def _children(container) -> list:
@@ -738,9 +741,14 @@ def test_vue_progression_session_sans_timeline() -> None:
     assert page._timeline is None
 
 
-def test_menu_contient_desinstaller_et_version(window) -> None:  # type: ignore[no-untyped-def]
-    """`uninstall` et la version ont été ajoutés à la CLI ; ils doivent exister ici aussi."""
-    assert window.lookup_action("uninstall") is not None
+def test_settings_carries_uninstall_and_about(window) -> None:  # type: ignore[no-untyped-def]
+    """Uninstall and About left the window actions: the SETTINGS view carries them."""
+    assert window.lookup_action("uninstall") is None
+    assert window.lookup_action("show-about") is None
+    assert window.lookup_action("show-preferences") is None
+    labels = _collect_labels(window._settings_view)
+    assert "Uninstall…" in labels
+    assert "About" in labels
 
 
 def test_lancer_le_jeu_est_annulable() -> None:

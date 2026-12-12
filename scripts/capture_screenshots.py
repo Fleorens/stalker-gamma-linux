@@ -461,6 +461,28 @@ def _update(app: Adw.Application, destination: Path) -> None:
     task.cancel()
 
 
+def _settings(app: Adw.Application, destination: Path) -> None:
+    """The SETTINGS view: the toggle rows, the play command, the kept settings.
+
+    The command line is fabricated to show a representative state: GameMode on
+    (the default, no flag), MangoHud and vkBasalt on — the two flags the
+    console block can show. The window's own preferences carry the demo root.
+    """
+    from stalker_gamma_linux.environment.performance import Settings
+    from stalker_gamma_linux.gui import prefs
+    from stalker_gamma_linux.gui.navigation import Screen
+
+    window = _demo_window(app)
+    window._settings_view.show_state(
+        prefs.Preferences(
+            install_path=DEMO_ROOT,
+            performance=Settings(mangohud=True, vkbasalt=True),
+        )
+    )
+    window._shell.show_screen(Screen.SETTINGS)
+    _capture(window, destination)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -486,6 +508,7 @@ def main() -> int:
         ("backups", _backups),
         ("crash-report", _crash),
         ("update", _update),
+        ("settings", _settings),
     ):
         render(app, arguments.output / f"{name}.png")
     return 0

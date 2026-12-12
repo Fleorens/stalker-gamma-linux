@@ -19,14 +19,11 @@ Layout: the window content is an `Adw.ToastOverlay` around the `Shell`, which
 draws the artwork, the header (logo, nav links, status pill) and the view
 stack. This window decides what a navigation click does (`_on_navigate`) and
 pushes state into the shell (`_shell_state`, `set_missing_prerequisites`).
-Views not yet ported are transitional placeholders
-(`gui/windows/views/placeholders.py`).
 """
 
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
 from pathlib import Path
 
 import gi
@@ -34,25 +31,24 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE  # noqa: E402
 from stalker_gamma_linux.gui import jobs, prefs, viewmodel  # noqa: E402
 from stalker_gamma_linux.gui.navigation import Screen, ShellState  # noqa: E402
 from stalker_gamma_linux.gui.play_session import status_lines  # noqa: E402
 from stalker_gamma_linux.gui.windows.play_runner import PlayRunner  # noqa: E402
-from stalker_gamma_linux.gui.windows.preferences import PreferencesDialog  # noqa: E402
 from stalker_gamma_linux.gui.windows.progress_view import ProgressPage  # noqa: E402
 from stalker_gamma_linux.gui.windows.shell import Shell  # noqa: E402
 from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult, StartupProbe  # noqa: E402
 from stalker_gamma_linux.gui.windows.uninstall_flow import UninstallFlow  # noqa: E402
-from stalker_gamma_linux.gui.windows.views import placeholders  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.backups import BackupsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.crash_report import CrashReportView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.install import InstallView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.mods import ModsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.play import PlayView  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.settings import SettingsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.update import UpdateView  # noqa: E402
 from stalker_gamma_linux.gui.worker import BackgroundTask  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
@@ -91,11 +87,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._toast_overlay.set_child(self._shell)
         self.set_content(self._toast_overlay)
 
-        self._add_action("show-doctor", self._on_show_doctor)
-        self._add_action("show-preferences", self._on_show_preferences)
-        self._add_action("show-about", self._on_show_about)
-        self._add_action("uninstall", self._uninstall_flow.confirm)
-
         self._build_views()
         self._play_runner = PlayRunner(
             view=self._play_view,
@@ -115,16 +106,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     # -- construction ---------------------------------------------------------
 
-    def _add_action(self, name: str, handler: Callable[[], None]) -> Gio.SimpleAction:
-        action = Gio.SimpleAction.new(name, None)
-        # The signal passes (action, parameter); handlers and view buttons all
-        # speak in argument-less callables — the adapter lives here.
-        action.connect("activate", lambda _action, _param: handler())
-        self.add_action(action)
-        return action
-
     def _build_views(self) -> None:
-        """One view per `Screen`; the unported ones are placeholders.
+        """One view per `Screen`.
 
         DIAGNOSTIC starts as an empty box: `_shell.show_screen` raises without
         a view, and the real `DiagnosticView` is rebuilt at every visit
@@ -143,14 +126,14 @@ class MainWindow(Adw.ApplicationWindow):
             on_task_finished=self._on_task_finished,
         )
         self._shell.add_view(Screen.UPDATE, self._update_view)
-        self._shell.add_view(
-            Screen.SETTINGS,
-            placeholders.build_settings_view(
-                on_preferences=self._on_show_preferences,
-                on_uninstall=self._uninstall_flow.confirm,
-                on_about=self._on_show_about,
-            ),
+        self._settings_view = SettingsView(
+            preferences=self._preferences,
+            on_saved=self._on_settings_saved,
+            on_uninstall=self._uninstall_flow.confirm,
+            on_about=self._on_show_about,
+            show_toast=self._show_toast,
         )
+        self._shell.add_view(Screen.SETTINGS, self._settings_view)
 
     def _build_play_view(self) -> PlayView:
         """The v3 PLAY view: `PlayView` draws, the window owns the callbacks."""
@@ -210,6 +193,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._play_runner.render()
         self._play_view.set_links_installed(result.is_installed)
         self._install_view.show_state(self._preferences, result.install)
+        self._settings_view.show_state(self._preferences)
 
         self.set_default_widget(self._play_view.cta)
         self._play_view.cta.grab_focus()
@@ -264,9 +248,6 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.add_response("ok", _("OK"))
         dialog.present(self)
 
-    def _on_show_doctor(self) -> None:
-        self._show_diagnostic()
-
     def _show_diagnostic(self) -> None:
         """(Re)build the DIAGNOSTIC view and show it, fresh at every visit so
         the collection starts from what is on disk now."""
@@ -274,16 +255,18 @@ class MainWindow(Adw.ApplicationWindow):
         self._shell.add_view(Screen.DIAGNOSTIC, view)
         self._shell.show_screen(Screen.DIAGNOSTIC)
 
-    def _on_show_preferences(self) -> None:
-        PreferencesDialog(
-            parent_window=self,
-            preferences=self._preferences,
-            on_saved=self._on_preferences_saved,
-        ).present(self)
+    def _on_settings_saved(self, updated: prefs.Preferences) -> None:
+        """A settings change: keep the copy, re-probe only if the target moved.
 
-    def _on_preferences_saved(self, updated: prefs.Preferences) -> None:
+        The performance toggles and the Steam write happen often and change
+        nothing the other views draw until the next launch; re-probing the
+        environment on every one of them would be wasted work. The install
+        path is the one settings value the views react to.
+        """
+        path_changed = updated.install_path != self._preferences.install_path
         self._preferences = updated
-        self._refresh_status()
+        if path_changed:
+            self._refresh_status()
 
     def _on_show_about(self) -> None:
         about = Adw.AboutDialog(

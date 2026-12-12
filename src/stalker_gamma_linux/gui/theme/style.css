@@ -1362,3 +1362,37 @@ scrollbar slider:hover {
   font-size: 16px;
   color: @ink_2;
 }
+
+/* -- SETTINGS view (v3, design §8) ------------------------------------------------------ */
+
+/* The 66px toggle rows: title + description left, switch right, hairline
+ * below. Kept preference rows (install directory, Proton version) reuse the
+ * same row with a control instead of a switch. */
+.setting-row {
+  min-height: 66px;
+  padding: 6px 4px;
+  border-bottom: 1px solid @line;
+}
+
+.setting-title {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: @ink;
+}
+
+.setting-desc {
+  font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
+  font-size: 14px;
+  color: @ink_faint;
+}
+
+/* The play command in the settings console: mono lime on the console
+ * background (design §8), same treatment as the diagnostic fix command.
+ * Named on the label's own class to win over `.console text`. */
+.console .settings-cmd {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 14px;
+  color: @rad_bright;
+}
