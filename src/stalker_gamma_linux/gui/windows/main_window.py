@@ -297,6 +297,12 @@ class MainWindow(Adw.ApplicationWindow):
     # -- install (the view owns its task) ------------------------------------------
 
     def _on_install_started(self, updated: prefs.Preferences) -> None:
+        # The shortcut and Steam options are set in Settings, and the INSTALL
+        # view's copy of the preferences is only refreshed on a re-probe: take
+        # them from the window's copy, which every Settings save updates.
+        updated = updated.with_create_direct_shortcut(
+            self._preferences.create_direct_shortcut
+        ).with_add_to_steam(self._preferences.add_to_steam)
         self._preferences = updated
         self._start_install_job(
             jobs.install(

@@ -273,3 +273,24 @@ def test_failed_launch_goes_straight_back_to_idle(window, monkeypatch) -> None: 
     assert runner.session.phase is PlayPhase.IDLE
     assert runner.task is None
     assert not window._shell_state.crash_unread
+
+
+def test_install_takes_the_shortcut_and_steam_options_from_settings(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # The INSTALL view's copy of the preferences is stale after a Settings
+    # change (it is only refreshed on a re-probe): the install must still use
+    # what Settings saved.
+    calls: list[dict[str, object]] = []
+
+    def fake_install(_path: object, **kwargs: object) -> jobs.Job:
+        calls.append(kwargs)
+        return _fake_job()
+
+    monkeypatch.setattr(main_window_module.jobs, "install", fake_install)
+    monkeypatch.setattr(window, "_start_install_job", lambda _job: None)
+    stale = window._preferences.with_add_to_steam(False).with_create_direct_shortcut(False)
+    window._on_settings_saved(stale.with_add_to_steam(True).with_create_direct_shortcut(True))
+
+    window._on_install_started(stale)
+
+    assert calls[0]["steam"] is True
+    assert calls[0]["shortcut"] is True
