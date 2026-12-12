@@ -71,6 +71,10 @@ class ModsView(ContentPage):
         # How many mods `verify --repair` would touch, from the last report.
         self._repairable = 0
         self._repair_state: _RepairState = "idle"
+        # A pass that ends without a report (the very first one only records
+        # the reference) must still say what it did: its last verdict line.
+        self._got_report = False
+        self._last_verdict = ""
 
         self.connect("destroy", self._on_view_destroy)
 
@@ -81,6 +85,11 @@ class ModsView(ContentPage):
         self.append(counter_grid)
 
         self.append(self._build_options_row())
+
+        self._verdict_label = Gtk.Label(label="", xalign=0, wrap=True)
+        self._verdict_label.add_css_class("dim-label")
+        self._verdict_label.set_visible(False)
+        self.append(self._verdict_label)
 
         self._gauge = Gtk.ProgressBar()
         self._gauge.add_css_class("gauge")
@@ -191,6 +200,9 @@ class ModsView(ContentPage):
             self._render_repair_card()
         self._set_running_widgets(True)
         self._progress_label.set_label("")
+        self._got_report = False
+        self._last_verdict = ""
+        self._verdict_label.set_visible(False)
 
         def worker(events: queue.Queue[WorkerEvent], cancel_event: threading.Event) -> int:
             return integrity.run_verify(
@@ -245,6 +257,7 @@ class ModsView(ContentPage):
         if self._disposed:
             return False
         self._repairable = repairable
+        self._got_report = True
         for value, cell in zip(self._counter_values, mods_check.counters(report), strict=True):
             value.set_label(cell.value)
             apply_tone(value, cell.tone)
@@ -272,10 +285,17 @@ class ModsView(ContentPage):
     def _on_event(self, event: ReporterEvent) -> None:
         if event.kind == "progress":
             self._progress_label.set_label(event.message.strip())
+        elif event.kind in ("success", "warn"):
+            self._last_verdict = event.message.strip()
 
     def _on_finished(self, exit_code: int) -> None:
         self._busy = False
         self._set_running_widgets(False)
+        if not self._got_report and exit_code == 0 and self._last_verdict:
+            # First pass: the reference was recorded, nothing was compared, so
+            # the counters stay empty; this line says why and what to do next.
+            self._verdict_label.set_label(self._last_verdict)
+            self._verdict_label.set_visible(True)
         if self._repairing:
             self._repairing = False
             self._repair_state = "done" if exit_code == 0 else "idle"

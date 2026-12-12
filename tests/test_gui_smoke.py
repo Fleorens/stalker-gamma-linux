@@ -407,6 +407,32 @@ def test_mods_check_button_runs_verify_off_the_thread(tmp_path: Path, monkeypatc
     assert calls[-1]["repair_damaged"] is False
 
 
+def test_mods_first_check_says_the_reference_was_recorded(tmp_path: Path, monkeypatch) -> None:
+    """The very first pass only records the reference: no report reaches the
+    view, so the counters stay "—" and the verdict line must say why."""
+    from stalker_gamma_linux.gui.windows.views import mods as module
+    from stalker_gamma_linux.gui.windows.views.mods import ModsView
+
+    def fake_run_verify(_target: Path, **kwargs: object) -> int:
+        reporter = kwargs["reporter"]
+        reporter.success("Reference recorded: 84210 files. Run the check again.")  # type: ignore[attr-defined]
+        return 0
+
+    monkeypatch.setattr(module.integrity, "run_verify", fake_run_verify)
+    view = ModsView(target=tmp_path)
+    button = view.header.action_button
+    assert button is not None
+    button.emit("clicked")
+    assert view._task is not None
+    view._task.join(timeout=5)
+    assert view._panel is not None
+    view._panel._on_poll()
+
+    assert [label.get_label() for label in view._counter_values] == ["—"] * 4
+    assert view._verdict_label.get_visible()
+    assert "Reference recorded" in view._verdict_label.get_label()
+
+
 def test_mods_repair_card_runs_verify_with_repair(tmp_path: Path, monkeypatch) -> None:
     """Confirming the repair card runs `run_verify(repair_damaged=True)`; the
     card ends in the done state (T23 slice 6)."""
