@@ -136,7 +136,7 @@ launcher would need in a container.
   `gamemoderun`, which is what actually *requests* the mode (the daemon is
   D-Bus-activated, so `gamemoded -s` saying « inactive » between sessions is
   normal, not a bug to fix with `systemctl enable`). Opt out with
-  `play --no-gamemode` or the switch in the GUI's Preferences. On Fedora and
+  `play --no-gamemode` or the switch in the GUI's Settings. On Fedora and
   Arch the CPU-governor part is reserved to members of the `gamemode` group by
   a polkit rule, and fails silently otherwise — `doctor` detects that and gives
   you the one-time `usermod` command (effective on the next launch: polkit reads
@@ -146,7 +146,7 @@ launcher would need in a container.
   « nothing enabled » has to be something you can say in an issue without
   checking. `doctor` lists both with the install command for your distro (and
   tells you when only the wrong ABI of the layer is installed — a failure that
-  is otherwise completely silent); the GUI's Preferences and `play` flags turn
+  is otherwise completely silent); the GUI's Settings and `play` flags turn
   them on. `play --mangohud` shows the FPS/frametime overlay
   (`--mangohud-preset full` adds CPU/GPU/VRAM and temperatures), and
   `play --vkbasalt` enables **our « ReShade-like » preset** — CAS sharpening
@@ -198,8 +198,7 @@ hero banner, logo, icon) — so it shows up and launches from Gaming Mode, with
 Steam Input and the overlay active. You never touch Steam: no *Add a Non-Steam
 Game*, no Desktop Mode round-trip, which is the point, since that button does
 not exist in Gaming Mode. `install --steam-shortcut` does it at the end of an
-install, and the same switch is in the GUI's Preferences and in the install
-dialog.
+install, and the same switch is in the GUI's Settings.
 
 Three things it will not do. It **refuses to write while Steam is running** —
 Steam keeps `shortcuts.vdf` in memory and rewrites it on exit, which would
@@ -242,7 +241,7 @@ are never rotated away), and `restore <id>` puts one back after saving the
 current state first. `restore <id> --dry-run` shows exactly what it would
 replace — and being read-only, it always works. The restore itself refuses to
 run while Mod Organizer 2 or the game are still using the prefix (`--force`
-overrides). The same buttons are in the GUI's Diagnostic view.
+overrides). The same buttons are in the GUI's Backups view.
 
 **Already have GAMMA on disk?** Don't download it twice. `stalker-gamma-linux
 import /path/to/it` finds Anomaly and the Mod Organizer 2 instance by their
@@ -272,20 +271,21 @@ reinstalls the whole modpack over your mods folder, so other mods may be
 updated in passing (measured on a real install: nothing removed, files you
 added preserved). Files you added yourself are never deleted, and neither is a
 mod folder that holds any of them: it is reported instead, for you to sort out
-from Mod Organizer 2. The same two buttons are in the GUI's
-Diagnostic view. Note this is a different check from `update`'s: that one
+from Mod Organizer 2. The same two buttons are in the GUI's Mods
+view. Note this is a different check from `update`'s: that one
 verifies the downloaded **archives**, this one the files actually on disk.
 
-**Game crashed?** Close it, then run `stalker-gamma-linux postmortem` (or press
-*Did the game crash?* in the GUI). It reads the engine's own log and tells you
+**Game crashed?** Close it, then run `stalker-gamma-linux postmortem` (or open
+the GUI's Crash Report view). It reads the engine's own log and tells you
 how the session actually ended — and when the crash trace names a file, which
 installed mods provide it. Those are **suspects**, not a verdict: the culprit can
 be a mod that overrides one of them, and the wording says so. A session you
 simply quit is reported as such, and a missing or truncated log gets a plain
 "I cannot conclude" plus the path to look at, never a guess.
 
-**Reporting a problem?** Run `stalker-gamma-linux doctor --report` (or click the
-save icon in the GUI's Diagnostic view). It writes a single file with your
+**Reporting a problem?** Run `stalker-gamma-linux doctor --report` (or the
+*Save a report for an issue* link in the GUI's Diagnostic view). It writes a
+single file with your
 prerequisites, prefix state, installed Proton builds, that post-mortem verdict
 with its trace excerpt, and the end of the log, with paths anonymized to `~` —
 attach that to the issue and skip the back-and-forth. `stalker-gamma-linux --version` alone prints the version plus
@@ -301,36 +301,36 @@ for debug output on the console; a full rotating log is always kept under
 
 ### GUI
 
-The GUI (`stalker-gamma-linux-gui`) is a real **launcher**, not a generic
-settings window: procedurally generated Zone artwork under a transparent
-header, the GAMMA logo, a big PLAY/INSTALL button, and everything you need to
-know at a glance — install target, and stat tiles for free disk space,
-deployed mod count and launcher version. A live "system ready / N prerequisites
-missing" pill sits in the title bar and opens the full Diagnostic view.
+The GUI (`stalker-gamma-linux-gui`) is a full-window launcher: one window,
+text navigation across the header (`PLAY | INSTALL | DIAGNOSTIC | MODS |
+BACKUPS | CRASH REPORT | UPDATE | SETTINGS`), procedurally generated Zone
+artwork behind every view, and a status pill in the header that reads the
+prerequisite count and opens the Diagnostic view.
 
 ![Install](docs/screenshots/install.png)
 
-- **Guided install** — before anything is downloaded, a dialog shows the
-  target directory, the free space on that volume with a colored verdict
-  (enough / tight / insufficient — installation is blocked under 160 GiB,
-  ~250 GiB recommended), and lets you pick another disk.
-- **Real progress** — the install pipeline is rendered as a phase timeline
-  (done / already done / running with live engine detail / pending), a real
-  progress fraction (no fake pulsing bar), elapsed time, and an embedded
-  console with the full engine log. Cancelling is clean and resuming skips
-  validated steps.
-- **Diagnostic** — same data as `doctor`, one glance verdict on top,
-  copy-paste remediation commands per distro, and an **Installed mods** check
-  that compares the mod files on disk to their reference fingerprint
-  (*Check*), with a confirmed *Repair* for the damaged modpack mods.
-- **Backups** — the same Diagnostic view lists every restore point (date,
-  contents, size) with a *Restore* button each, and a *Back up now* that keeps
-  your profiles, saved games and overwrite folder out of the rotation.
-- **After a crash** — a *Did the game crash?* button appears on the main
-  screen once you come back from a game, and tells you how the last session
-  ended: a clean exit, a dead USVFS, or an engine crash — and in that case the
-  mods that provide the files named in the trace, so you know which ones to
-  disable first.
+- **PLAY** — the home view: mods deployed, free space, prefix state and update
+  status at a glance; the PLAY button launches the game and turns into a
+  session timer while it runs. A crashed session raises a banner pointing at
+  the suspect mods.
+- **INSTALL** — the "Fresh install" card (target directory, free-space gauge
+  with the 160 GiB tick, START/RESUME), or adoption of an install already on
+  disk; then a real progress timeline with the engine console. Cancelling is
+  clean and resuming skips validated steps.
+- **DIAGNOSTIC** — same data as `doctor`, one-glance verdict on top,
+  copy-paste remediation commands per distro, prefix-repair and shader-cache
+  purge cards, and a report you can save for an issue.
+- **MODS** — the installed-mods check against the reference fingerprint, with
+  counters and a confirmed *Repair* for the damaged modpack mods.
+- **BACKUPS** — every restore point (date, contents, size) with a *Restore*
+  button each, and *Back up now* keeping your profiles, saved games and
+  overwrite folder out of the rotation.
+- **CRASH REPORT** — how the last session ended and which mods to suspect,
+  read from the engine's own log.
+- **UPDATE** — update the modpack and re-verify, keeping your mod list; the
+  merge result is shown.
+- **SETTINGS** — performance and shortcut switches (saved immediately), install
+  directory, Proton-GE version, Steam shortcut, Uninstall and About.
 
 It needs GTK4 + libadwaita + PyGObject from your distribution (not
 pip-installable — no manylinux wheel exists for PyGObject); running the

@@ -37,6 +37,7 @@ under Proton, resume after interruption, incremental update.
   logic in the GUI — same `orchestrator`/`mo2.session` as the CLI, via
   `output.Reporter` (new) and the `on_progress`/`cancel_event` callbacks
   already in place. `stalker-gamma-linux-gui` entry + `.desktop` + icon.
+  Redesigned in v0.8.0 (T23) into a full-window launcher with eight views.
 
 ## Phase 3 — Distribution
 - **T09** Flatpak packaging (main channel, sandboxed, Steam Deck included) and
@@ -237,7 +238,8 @@ what only Linux allows, and the failure modes that make people quit. Breakdown:
   progress could show up empty even though its buffer was full (view
   scrolled under its content when the log fit in the window), and the
   style sheet produced a GTK warning by redrawing by redefining
-  the geometry of the Adwaita scrollbars.
+  the geometry of the Adwaita scrollbars. (Superseded by T23, v0.8.0:
+  full-window launcher, eight views, no stat tiles.)
 
 **The main brake is not functional.** Same review: 5 stars, 0
 issue, 0 fork. Three levers, outside the task sheets above — an **AUR** package
