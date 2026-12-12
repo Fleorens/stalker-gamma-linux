@@ -29,7 +29,7 @@ Trois invariants portés ici :
 from __future__ import annotations
 
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from stalker_gamma_linux import output, sizing
@@ -72,18 +72,24 @@ def run_verify(
     full_scan: bool = False,
     reporter: output.Reporter = output.console_reporter,
     cancel_event: threading.Event | None = None,
+    on_report: Callable[[report_module.IntegrityReport], None] | None = None,
 ) -> int:
-    """Vérifie les mods installés sous `target`. 0 si intact, 1 s'il y a des écarts.
+    """Verify the mods installed under `target`. 0 if intact, 1 if there are differences.
 
-    `repair_damaged` : retire les mods abîmés d'origine officielle, les fait
-    reposer par le moteur, puis réenregistre la référence — 0 si la réparation
-    est allée à son terme. `CANCELLED_EXIT_CODE` si `cancel_event` a été levé,
-    la référence précédente restant alors intacte.
+    `repair_damaged`: removes damaged official mods, reinstalls them through
+    the engine, then re-records the reference — 0 when the repair went through.
+    `CANCELLED_EXIT_CODE` if `cancel_event` was set; the previous reference is
+    then left untouched.
 
-    `full_scan` : relit et rehache tout, sans se fier à la taille ni à la date
-    enregistrées. C'est la garantie forte — la seule qui voie une altération
-    survenue sous le système de fichiers (bitrot, câble ou RAM défaillants),
-    qui laisse taille et date inchangées.
+    `full_scan`: reads and rehashes everything, trusting neither the recorded
+    size nor the date. That is the strong guarantee — the only one that sees
+    an alteration happening below the filesystem (bitrot, faulty cable or RAM),
+    which leaves size and date unchanged.
+
+    `on_report`: called once with the comparison report, on the caller's
+    thread, when a report was produced — not on the first pass (nothing to
+    compare against) nor when the scan fails. The GUI uses it to draw counters
+    and finding rows; a GUI caller marshals to the main thread itself.
     """
     root = target if target is not None else DEFAULT_INSTALL_TARGET
     mods_dir = Mo2Paths.under(root).mods
@@ -99,6 +105,7 @@ def run_verify(
             full_scan=full_scan,
             reporter=reporter,
             cancel_event=cancel_event,
+            on_report=on_report,
         )
     except (IntegrityCancelledError, EngineCancelledError):
         reporter.warn(_("Cancelled — the previous reference was left untouched."))
@@ -117,6 +124,7 @@ def _verify(
     full_scan: bool,
     reporter: output.Reporter,
     cancel_event: threading.Event | None,
+    on_report: Callable[[report_module.IntegrityReport], None] | None,
 ) -> int:
     if not mods_dir.is_dir():
         raise ModsDirectoryMissingError(mods_dir)
@@ -133,6 +141,10 @@ def _verify(
         return _record_first_reference(root, scanned, reporter=reporter)
 
     result = _build_report(mods_dir, previous, scanned)
+    if on_report is not None:
+        # Once, with the comparison this pass produced — before the intact /
+        # repair branches, so the GUI sees the same report the verdict comes from.
+        on_report(result)
     if previous.predates_stats:
         _upgrade_reference(root, previous, scanned, reporter=reporter)
     reporter.progress(report_module.format_report(result))

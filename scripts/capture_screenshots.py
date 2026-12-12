@@ -246,6 +246,84 @@ def _doctor(app: Adw.Application, destination: Path) -> None:
     _capture(window, destination)
 
 
+def _mods(app: Adw.Application, destination: Path) -> None:
+    """The MODS view after a check: counters, finding rows and the repair card.
+
+    The demonstration root holds no real mods, so the report the view would get
+    from `run_verify`'s `on_report` is fabricated here and pushed through the
+    same callback the worker thread uses (`_apply_report`).
+    """
+    from stalker_gamma_linux.gui.navigation import Screen
+    from stalker_gamma_linux.integrity.report import IntegrityReport
+
+    window = _demo_window(app)
+    view = window._shell._views[Screen.MODS]
+    report = IntegrityReport(
+        mods_dir=DEMO_ROOT / "gamma" / "mods",
+        changed=(
+            "312- Weapon Balance/gamedata/configs/items/weapons/w_ak74.ltx",
+            "214- Ballistics/gamedata/scripts/grok_bo.script",
+        ),
+        removed=("187- UI Overhaul/gamedata/textures/ui/ui_actor_hint_wnd.dds",),
+        added=("My Tweaks/configs/my_tweaks/trader_prices.ltx",),
+        scanned_files=84210,
+    )
+    view._apply_report(report, 2)
+    # Post-check state: the header button reads CHECK AGAIN, the bar is hidden.
+    view._set_running_widgets(False)
+    window._shell.show_screen(Screen.MODS)
+    _capture(window, destination)
+
+
+def _demo_backups_patches() -> None:
+    """Serve the BACKUPS view a plausible list of stored backups.
+
+    The demonstration root holds no backups; the listing is fabricated at
+    module level (the same trick as `_demo_space_patches`), which is what the
+    view reads at refresh time.
+    """
+    from datetime import datetime
+
+    from stalker_gamma_linux import backups
+    from stalker_gamma_linux.backups import BackupSet, Manifest, ManifestEntry, StoredBackup
+
+    def stored(identifier: str, when: datetime, explicit: bool, total: int) -> StoredBackup:
+        # Split the size across the three sets so the manifest looks real.
+        profiles = total // 2
+        saves = total // 4
+        overwrite = total - profiles - saves
+        entries = (
+            ManifestEntry(BackupSet.PROFILES, "profiles", "gamma/profiles", 40, profiles),
+            ManifestEntry(BackupSet.SAVES, "saves", "gamma/saves", 14, saves),
+            ManifestEntry(BackupSet.OVERWRITE, "overwrite", "gamma/overwrite", 20, overwrite),
+        )
+        return StoredBackup(
+            DEMO_ROOT / "backups" / identifier,
+            Manifest(identifier, when, entries, explicit=explicit),
+        )
+
+    mib = 1024**2
+    listing = backups.Listing(
+        backups=(
+            stored("profiles-20261210-214700", datetime(2026, 12, 10, 21, 47), False, 412 * mib),
+            stored("profiles-20261204-190200", datetime(2026, 12, 4, 19, 2), True, 398 * mib),
+            stored("profiles-20261128-231500", datetime(2026, 11, 28, 23, 15), False, 377 * mib),
+            stored("profiles-20261114-220800", datetime(2026, 11, 14, 22, 8), True, 340 * mib),
+        )
+    )
+    backups.list_backups = lambda _root: listing  # type: ignore[assignment]
+
+
+def _backups(app: Adw.Application, destination: Path) -> None:
+    """The BACKUPS view: the list of stored backups, newest first."""
+    from stalker_gamma_linux.gui.navigation import Screen
+
+    _demo_backups_patches()
+    window = _demo_window(app)
+    window._shell.show_screen(Screen.BACKUPS)
+    _capture(window, destination)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -267,6 +345,8 @@ def main() -> int:
         ("pre-installation", _pre_install),
         ("installation", _progress),
         ("diagnostic", _doctor),
+        ("mods", _mods),
+        ("backups", _backups),
     ):
         render(app, arguments.output / f"{name}.png")
     return 0

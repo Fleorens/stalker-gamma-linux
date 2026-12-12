@@ -923,6 +923,7 @@ progressbar.gauge-error > trough > progress {
 .row-detail {
   font-family: "IBM Plex Sans", "Noto Sans", sans-serif;
   font-size: 13.5px;
+  font-weight: 400;
   color: @ink_faint;
 }
 
@@ -1030,14 +1031,14 @@ switch.toggle slider {
   font-weight: 600;
 }
 
-/* Toast (backups written): a lime confirmation strip. */
+/* Toast (backups written): the lime confirmation strip of the design —
+ * tinted background, 1px lime border, and the 7px lime square the view puts
+ * inside it (the text keeps the body font). */
 .toast-lime {
-  background-color: @rad_bright;
-  color: @rad_ink;
+  background-color: alpha(@rad_bright, 0.12);
+  border: 1px solid @rad_bright;
   border-radius: 6px;
-  padding: 10px 18px;
-  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
-  font-weight: 600;
+  padding: 12px 16px;
 }
 
 /* Install view: the white tick on the space gauge (the 160 GiB minimum on
@@ -1160,4 +1161,95 @@ scrollbar slider:hover {
  * own class to win over it. */
 .console text.diag-cmd {
   color: @rad_bright;
+}
+
+/* -- MODS and BACKUPS views (v3, design §4-§5) ------------------------------------------ */
+
+/* Compact cards: the counter and repair cards carry the design's 18px 20px
+ * padding, against the install cards' 30px 28px 28px. Same specificity as
+ * `.card`, later in the file, so it wins. */
+.card-compact {
+  padding: 18px 20px;
+}
+
+/* Repair card borders: amber while confirming, lime once repaired. */
+.card-confirm {
+  border-color: @amber;
+}
+
+.card-done {
+  border-color: @rad_bright;
+}
+
+/* The repair card's buttons are 42px, shorter than the 46px primaries. */
+.repair-card button {
+  min-height: 42px;
+}
+
+/* Finding rows: 50px against the 56px `.row`, same hairline below. */
+.finding-row {
+  min-height: 50px;
+}
+
+.finding-kind {
+  font-size: 13px;
+}
+
+.finding-mod {
+  font-size: 14px;
+}
+
+/* Backup rows: 58px lines — date, kind, size, restore button. */
+.backup-row {
+  min-height: 58px;
+}
+
+.backup-kind {
+  font-size: 13px;
+}
+
+.backup-size {
+  font-family: "IBM Plex Mono", "Noto Sans Mono", monospace;
+  font-size: 13px;
+  color: @ink_faint;
+}
+
+/* Compact outline buttons (restore rows, restore confirmation): 36px. */
+.btn-compact {
+  min-height: 36px;
+}
+
+/* Lime filled compact button ("Confirm restore"): lime, but not the Oswald
+ * primary — the design keeps it at the body font, 14px 600. */
+.btn-confirm {
+  background-image: none;
+  background-color: @rad_bright;
+  color: @rad_ink;
+  border: none;
+  border-radius: 5px;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 16px;
+}
+
+.btn-confirm:hover {
+  background-color: shade(@rad_bright, 1.08);
+}
+
+/* Inline restore confirmation: card background, 3px left border — amber for
+ * the normal dry run, blood when the prefix is held or the manifest is
+ * unreadable (no confirm button in either case). */
+.restore-box {
+  background-color: @card;
+  border-left: 3px solid @amber;
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.restore-box-busy,
+.restore-box-error {
+  border-left-color: @blood;
 }

@@ -265,6 +265,23 @@ def _children(container) -> list:
     return children
 
 
+def _collect_labels(container) -> list[str]:
+    """Every label text in the subtree of `container` (the tests search for them)."""
+    from gi.repository import Gtk
+
+    labels: list[str] = []
+    stack = [container]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, Gtk.Label):
+            labels.append(current.get_label())
+        child = current.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    return labels
+
+
 def _find_button(page, label: str):
     """The first button with this label in the widget tree, or `None`."""
     from gi.repository import Gtk
@@ -302,18 +319,122 @@ def test_vue_diagnostic_rend_rows_and_subtitle(tmp_path: Path) -> None:
     assert view.header._subtitle.get_label() != ""
 
 
-def test_mods_placeholder_branches_the_integrity_check() -> None:
-    """Le groupe « Mods installés » du vieil DoctorPage vit dans le placeholder
-    MODS en attendant la tranche 6 — Check appelle directement `on_verify`."""
-    from stalker_gamma_linux.gui.windows.views.placeholders import build_mods_view
+def _demo_integrity_report(tmp_path: Path):
+    """A report with one of each finding, for the MODS view tests."""
+    from stalker_gamma_linux.integrity.report import IntegrityReport
 
-    calls: list[bool] = []
-    page = build_mods_view(on_verify=calls.append)
+    return IntegrityReport(
+        mods_dir=tmp_path / "gamma" / "mods",
+        changed=("312- Gunslinger/gamedata/scripts/grok_bo.lua",),
+        removed=("312- Gunslinger/gamedata/textures/old.dds",),
+        added=("my-mod/readme.txt",),
+        scanned_files=84210,
+    )
 
-    check = _find_button(page, "Check")
-    assert check is not None
-    check.emit("clicked")
-    assert calls == [False]
+
+def test_mods_view_draws_counters_rows_and_repair_card(tmp_path: Path) -> None:
+    """The v3 MODS view (T23 slice 6): four counters, finding rows and the
+    repair card. `_apply_report` is the callback `run_verify` feeds from its
+    `on_report`; called directly here, without the worker thread."""
+    from stalker_gamma_linux.gui import mods_check
+    from stalker_gamma_linux.gui.windows.views.mods import ModsView
+
+    view = ModsView(target=tmp_path)
+    assert view.header.action_button is not None
+    assert view.header.action_button.get_label() == "CHECK"
+    # Four "—" before the first check.
+    assert [label.get_label() for label in view._counter_values] == ["—"] * 4
+
+    view._apply_report(_demo_integrity_report(tmp_path), 2)
+
+    assert [label.get_label() for label in view._counter_values] == ["84,210", "1", "1", "1"]
+    # One row per differing file: modified, missing, added.
+    assert len(_children(view._findings_box)) == 3
+    assert view._repair_card.get_visible()
+    assert view._repair_text.get_label() == mods_check.repair_idle_text(2)
+
+    # The repair button steps into the inline confirmation, then back out.
+    repair = _find_button(view, mods_check.repair_button_label(2))
+    assert repair is not None
+    repair.emit("clicked")
+    assert "card-confirm" in view._repair_card.get_css_classes()
+    assert view._repair_text.get_label() == mods_check.repair_confirm_text(2)
+    assert _find_button(view, "Confirm") is not None
+    cancel = _find_button(view, "Cancel")
+    assert cancel is not None
+    cancel.emit("clicked")
+    assert "card-confirm" not in view._repair_card.get_css_classes()
+    assert view._repair_text.get_label() == mods_check.repair_idle_text(2)
+
+
+def test_mods_check_button_runs_verify_off_the_thread(tmp_path: Path, monkeypatch) -> None:
+    """The header button drives one `run_verify` pass: CHECKING… while the
+    worker runs, CHECK AGAIN after, and the full-rehash checkbox reaches the
+    call as `full_scan` (T23 slice 6)."""
+    import threading
+
+    from stalker_gamma_linux.gui.windows.views import mods as module
+    from stalker_gamma_linux.gui.windows.views.mods import ModsView
+
+    calls: list[dict] = []
+    release = threading.Event()
+
+    def fake_run_verify(_target: Path, **kwargs: object) -> int:
+        calls.append(kwargs)
+        release.wait(timeout=10)
+        return 0
+
+    monkeypatch.setattr(module.integrity, "run_verify", fake_run_verify)
+    view = ModsView(target=tmp_path)
+    button = view.header.action_button
+    assert button is not None
+
+    view._full_rehash.set_active(True)
+    button.emit("clicked")
+    assert button.get_label() == "CHECKING…"
+    assert not button.get_sensitive()
+    release.set()
+    assert view._task is not None
+    view._task.join(timeout=5)
+    assert view._panel is not None
+    view._panel._on_poll()
+    assert button.get_label() == "CHECK AGAIN"
+    assert button.get_sensitive()
+    assert calls[-1]["full_scan"] is True
+    assert calls[-1]["repair_damaged"] is False
+
+
+def test_mods_repair_card_runs_verify_with_repair(tmp_path: Path, monkeypatch) -> None:
+    """Confirming the repair card runs `run_verify(repair_damaged=True)`; the
+    card ends in the done state (T23 slice 6)."""
+    from stalker_gamma_linux.gui import mods_check
+    from stalker_gamma_linux.gui.windows.views import mods as module
+    from stalker_gamma_linux.gui.windows.views.mods import ModsView
+
+    calls: list[dict] = []
+
+    def fake_run_verify(_target: Path, **kwargs: object) -> int:
+        calls.append(kwargs)
+        return 0
+
+    monkeypatch.setattr(module.integrity, "run_verify", fake_run_verify)
+    view = ModsView(target=tmp_path)
+    view._apply_report(_demo_integrity_report(tmp_path), 2)
+
+    repair = _find_button(view, mods_check.repair_button_label(2))
+    assert repair is not None
+    repair.emit("clicked")
+    confirm = _find_button(view, "Confirm")
+    assert confirm is not None
+    confirm.emit("clicked")
+
+    assert calls[-1]["repair_damaged"] is True
+    assert view._task is not None
+    view._task.join(timeout=5)
+    assert view._panel is not None
+    view._panel._on_poll()
+    assert "card-done" in view._repair_card.get_css_classes()
+    assert view._repair_text.get_label() == mods_check.repair_done_text()
 
 
 def test_crash_banner_starts_hidden(window) -> None:  # type: ignore[no-untyped-def]
@@ -330,23 +451,109 @@ def test_dialogue_post_mortem_se_construit(window, tmp_path: Path) -> None:  # t
     window._present_postmortem(Postmortem(finding=Finding.CLEAN_SESSION, root=tmp_path))
 
 
-def test_backups_placeholder_lists_the_stored_backups(tmp_path: Path) -> None:
-    """Sauvegardes et restauration vivent dans le placeholder BACKUPS en
-    attendant la tranche 7 : la liste vient des manifestes, comme la CLI."""
+def _stored_backup(tmp_path: Path, *, explicit: bool) -> None:
+    """A real backup under `tmp_path`, so the view reads real manifests."""
     from stalker_gamma_linux.backups import create
-    from stalker_gamma_linux.gui.windows.views.placeholders import build_backups_view
 
     profile = tmp_path / "gamma" / "profiles" / "G.A.M.M.A"
-    profile.mkdir(parents=True)
+    profile.mkdir(parents=True, exist_ok=True)
     (profile / "modlist.txt").write_text("+MonMod\n", encoding="utf-8")
-    create.create_backup(tmp_path)
+    create.create_backup(tmp_path, explicit=explicit)
 
-    page = build_backups_view(
-        target=tmp_path, on_backup=lambda: None, on_restore=lambda _identifier: None
+
+def test_backups_view_lists_rows_with_kind_and_restore(tmp_path: Path) -> None:
+    """The v3 BACKUPS view (T23 slice 6): one row per manifest, kind from the
+    manifest ("Yours" lime, "Automatic" faint), and the Restore outline button."""
+    from stalker_gamma_linux.gui.windows.views.backups import BackupsView
+
+    _stored_backup(tmp_path, explicit=True)
+    _stored_backup(tmp_path, explicit=False)
+
+    view = BackupsView(target=tmp_path)
+    assert view.header.action_button is not None
+    assert view.header.action_button.get_label() == "BACK UP NOW"
+
+    rows = _children(view._list_box)
+    assert len(rows) == 2
+    assert _find_button(view, "Restore") is not None
+
+
+def test_backups_view_restore_expands_the_dry_run_confirmation(tmp_path: Path) -> None:
+    """Restore opens the inline confirmation built from the plan, with the
+    Cancel / Confirm restore pair; Cancel closes it again (T23 slice 6)."""
+    from stalker_gamma_linux.gui.windows.views.backups import BackupsView
+
+    _stored_backup(tmp_path, explicit=True)
+
+    view = BackupsView(target=tmp_path)
+    restore = _find_button(view, "Restore")
+    assert restore is not None
+    restore.emit("clicked")
+
+    text = _collect_labels(view._list_box)
+    assert any("Replaces profiles" in label and "saved first" in label for label in text)
+    assert _find_button(view, "Confirm restore") is not None
+
+    cancel = _find_button(view, "Cancel")
+    assert cancel is not None
+    cancel.emit("clicked")
+    assert _find_button(view, "Confirm restore") is None
+
+
+def test_backups_view_refuses_restore_while_the_prefix_is_held(tmp_path: Path, monkeypatch) -> None:
+    """A held prefix draws the blood-border box with no confirm button — the
+    guard `run_restore` would apply, drawn before the click (T23 slice 6)."""
+    from stalker_gamma_linux.gui.windows.views import backups as module
+    from stalker_gamma_linux.gui.windows.views.backups import BackupsView
+    from stalker_gamma_linux.prefix.session import ProcessHold
+
+    _stored_backup(tmp_path, explicit=True)
+    monkeypatch.setattr(
+        module,
+        "prefix_in_use",
+        lambda _paths: ProcessHold(pid=123, name="x.x86_64", what_to_close="the game"),
     )
 
-    assert _find_button(page, "Back up now") is not None
-    assert _find_button(page, "Restore") is not None
+    view = BackupsView(target=tmp_path)
+    restore = _find_button(view, "Restore")
+    assert restore is not None
+    restore.emit("clicked")
+
+    assert _find_button(view, "Confirm restore") is None
+    assert any("Close the game first" in label for label in _collect_labels(view._list_box))
+
+
+def test_backups_view_writes_the_backup_off_the_thread(tmp_path: Path, monkeypatch) -> None:
+    """The header button drives one `run_backup`: Writing… while the worker
+    runs, BACK UP NOW after, and the lime strip names the folder (T23 slice 6)."""
+    from stalker_gamma_linux.gui.windows.views import backups as module
+    from stalker_gamma_linux.gui.windows.views.backups import BackupsView
+
+    calls: list[dict] = []
+
+    def fake_run_backup(_target: Path, **kwargs: object) -> int:
+        calls.append(kwargs)
+        return 0
+
+    monkeypatch.setattr(module.backups, "run_backup", fake_run_backup)
+    view = BackupsView(target=tmp_path)
+    button = view.header.action_button
+    assert button is not None
+
+    button.emit("clicked")
+    assert button.get_label() == "Writing…"
+    assert not button.get_sensitive()
+    assert view._task is not None
+    view._task.join(timeout=5)
+    assert view._panel is not None
+    view._panel._on_poll()
+
+    assert calls[-1]["reporter"] is not None
+    assert button.get_label() == "BACK UP NOW"
+    assert button.get_sensitive()
+    # The strip is visible and names the folder the backup landed in.
+    assert view._toast_strip.get_visible()
+    assert "backups" in view._toast_label.get_label()
 
 
 def test_vue_progression_pipeline() -> None:

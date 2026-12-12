@@ -5,7 +5,8 @@ the branches towards it are described in `gui.jobs`. This module composes the
 views and pushes `Job`s into `gui.worker.BackgroundTask` (off the GTK thread):
 
 - the INSTALL view owns its install task (target card → running card);
-- update/verify/backup/restore/MO2 still go through the legacy progress page
+- the MODS and BACKUPS views own their own tasks (check/repair, backup/restore);
+- update/MO2 still go through the legacy progress page
   (`progress_view`), which blocks navigation while it owns the window;
 - PLAY runs through `gui.windows.play_runner.PlayRunner` (2s poll, the game
   probe on a worker thread);
@@ -46,8 +47,10 @@ from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult, StartupPr
 from stalker_gamma_linux.gui.windows.uninstall_flow import UninstallFlow  # noqa: E402
 from stalker_gamma_linux.gui.windows.update_flow import UpdateFlow  # noqa: E402
 from stalker_gamma_linux.gui.windows.views import placeholders  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.backups import BackupsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.install import InstallView  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.mods import ModsView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.play import PlayView  # noqa: E402
 from stalker_gamma_linux.gui.worker import BackgroundTask  # noqa: E402
 from stalker_gamma_linux.i18n import _  # noqa: E402
@@ -138,17 +141,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._shell.add_view(Screen.PLAY, self._build_play_view())
         self._shell.add_view(Screen.INSTALL, self._build_install_view())
         self._shell.add_view(Screen.DIAGNOSTIC, Gtk.Box())
-        self._shell.add_view(
-            Screen.MODS, placeholders.build_mods_view(on_verify=self._start_verify)
-        )
-        self._shell.add_view(
-            Screen.BACKUPS,
-            placeholders.build_backups_view(
-                target=self._preferences.install_path,
-                on_backup=self._start_backup,
-                on_restore=self._start_restore,
-            ),
-        )
+        self._shell.add_view(Screen.MODS, ModsView(target=self._preferences.install_path))
+        self._shell.add_view(Screen.BACKUPS, BackupsView(target=self._preferences.install_path))
         self._shell.add_view(
             Screen.CRASH_REPORT, placeholders.build_crash_view(on_analyze=self._start_postmortem)
         )
@@ -360,15 +354,6 @@ class MainWindow(Adw.ApplicationWindow):
     def _start_update(self) -> None:
         self._push_job(jobs.update(self._preferences.install_path))
 
-    def _start_verify(self, repair: bool) -> None:
-        self._push_job(jobs.verify(self._preferences.install_path, repair=repair))
-
-    def _start_backup(self) -> None:
-        self._push_job(jobs.backup(self._preferences.install_path))
-
-    def _start_restore(self, identifier: str) -> None:
-        self._push_job(jobs.restore(identifier, self._preferences.install_path))
-
     def _start_mo2(self) -> None:
         self._push_job(jobs.mod_organizer(self._preferences.install_path))
 
@@ -410,7 +395,7 @@ class MainWindow(Adw.ApplicationWindow):
         return False
 
     def _push_job(self, job: jobs.Job) -> None:
-        """Legacy progress page for update/verify/backup/restore/MO2 (later slices)."""
+        """Legacy progress page for update/MO2 (later slices)."""
         page = ProgressPage(
             title=job.title,
             task=BackgroundTask(job.run),

@@ -6,9 +6,8 @@ CLI command uses. It runs in a thread (several subprocesses — `which`,
 `ldconfig`, `vulkaninfo`…) so the UI never freezes while collecting.
 
 The decisions (rows, distro tabs, subtitle) live in the pure `gui.diagnostic`.
-The integrity/backup/restore groups of the old DoctorPage moved to the
-MODS/BACKUPS placeholders (`gui/windows/views/placeholders.py`) until their
-own views land (next slice).
+The integrity and backup/restore groups of the old DoctorPage now have their
+own views (`gui/windows/views/mods.py`, `gui/windows/views/backups.py`).
 """
 
 from __future__ import annotations
