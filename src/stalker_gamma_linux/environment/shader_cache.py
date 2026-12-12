@@ -102,6 +102,17 @@ def build_env(shaders_root: Path) -> dict[str, str]:
     return env
 
 
+def cache_size(shaders_root: Path) -> int:
+    """Total size in bytes of the compiled shader cache; 0 when absent.
+
+    The same walk as `purge` (which counts what it frees), without deleting:
+    the Diagnostic view shows the size before offering the purge (design §3).
+    """
+    if not shaders_root.is_dir():
+        return 0
+    return sum(entry.stat().st_size for entry in shaders_root.rglob("*") if entry.is_file())
+
+
 def purge(shaders_root: Path) -> int:
     """Supprime `shaders_root` et le recrée vide. Renvoie le nombre d'octets libérés.
 

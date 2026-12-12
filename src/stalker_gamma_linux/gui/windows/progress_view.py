@@ -65,8 +65,8 @@ class _PhaseRow(Gtk.Box):
 
     def __init__(self, label: str) -> None:
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        # See `doctor_view`: `Adw.Spinner` requires libadwaita 1.6, Ubuntu
-        # 24.04 has 1.5.
+        # `Adw.Spinner` requires libadwaita 1.6, Ubuntu 24.04 has 1.5 — hence
+        # the plain `Gtk.Spinner` (same reason in every v3 view).
         self._spinner = Gtk.Spinner(spinning=True)
         self._icon = Gtk.Image()
         self._stack = Gtk.Stack()

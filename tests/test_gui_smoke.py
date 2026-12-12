@@ -255,17 +255,65 @@ def test_dialog_preferences(window) -> None:  # type: ignore[no-untyped-def]
     )
 
 
+def _children(container) -> list:
+    """The direct children of a container, in order (the tests count rows)."""
+    children = []
+    child = container.get_first_child()
+    while child is not None:
+        children.append(child)
+        child = child.get_next_sibling()
+    return children
+
+
+def _find_button(page, label: str):
+    """The first button with this label in the widget tree, or `None`."""
+    from gi.repository import Gtk
+
+    stack = [page]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, Gtk.Button) and current.get_label() == label:
+            return current
+        child = current.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    return None
+
+
 def test_vue_diagnostic() -> None:
-    from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage
+    from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView
 
-    DoctorPage(target=None, show_toast=lambda _t: None)
+    DiagnosticView(target=None, show_toast=lambda _t: None)
 
 
-def test_vue_diagnostic_avec_verification_integrite() -> None:
-    """Le groupe « Mods installés » n'apparaît que si un `on_verify` est branché."""
-    from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage
+def test_vue_diagnostic_rend_rows_and_subtitle(tmp_path: Path) -> None:
+    """Sans boucle GTK, le `GLib.idle_add` du thread de collecte ne se déclenche
+    jamais : `_apply_report` est appelé directement, avec la génération courante."""
+    from stalker_gamma_linux import doctor
+    from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView
 
-    DoctorPage(target=None, show_toast=lambda _t: None, on_verify=lambda _repair: None)
+    view = DiagnosticView(target=tmp_path, show_toast=lambda _t: None)
+    report = doctor.build_full_report(tmp_path)
+
+    assert view._apply_report(view._generation, report, 0) is False
+
+    assert len(_children(view._accordion)) == len(report.environment.requirements)
+    assert view.header._subtitle.get_label() != ""
+
+
+def test_mods_placeholder_branches_the_integrity_check() -> None:
+    """Le groupe « Mods installés » du vieil DoctorPage vit dans le placeholder
+    MODS en attendant la tranche 6 — Check appelle directement `on_verify`."""
+    from stalker_gamma_linux.gui.windows.views.placeholders import build_mods_view
+
+    calls: list[bool] = []
+    page = build_mods_view(on_verify=calls.append)
+
+    check = _find_button(page, "Check")
+    assert check is not None
+    check.emit("clicked")
+    assert calls == [False]
 
 
 def test_crash_banner_starts_hidden(window) -> None:  # type: ignore[no-untyped-def]
@@ -282,33 +330,23 @@ def test_dialogue_post_mortem_se_construit(window, tmp_path: Path) -> None:  # t
     window._present_postmortem(Postmortem(finding=Finding.CLEAN_SESSION, root=tmp_path))
 
 
-def test_vue_diagnostic_construit_tous_ses_groupes(tmp_path: Path) -> None:
-    """`__init__` ne bâtit rien : les groupes n'existent qu'au retour de la collecte.
-
-    Sans boucle GTK, le `GLib.idle_add` du thread ne se déclenche jamais — on
-    appelle donc `_apply_report` directement, ce qui est le seul moyen de faire
-    passer le rendu des groupes (dont celui des sauvegardes) sous un test.
-    """
-    from stalker_gamma_linux import doctor
+def test_backups_placeholder_lists_the_stored_backups(tmp_path: Path) -> None:
+    """Sauvegardes et restauration vivent dans le placeholder BACKUPS en
+    attendant la tranche 7 : la liste vient des manifestes, comme la CLI."""
     from stalker_gamma_linux.backups import create
-    from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage
+    from stalker_gamma_linux.gui.windows.views.placeholders import build_backups_view
 
     profile = tmp_path / "gamma" / "profiles" / "G.A.M.M.A"
     profile.mkdir(parents=True)
     (profile / "modlist.txt").write_text("+MonMod\n", encoding="utf-8")
     create.create_backup(tmp_path)
-    (tmp_path / "backups" / "un-dossier-a-moi").mkdir()
 
-    page = DoctorPage(
-        target=tmp_path,
-        show_toast=lambda _t: None,
-        on_verify=lambda _repair: None,
-        on_backup=lambda: None,
-        on_restore=lambda _identifier: None,
+    page = build_backups_view(
+        target=tmp_path, on_backup=lambda: None, on_restore=lambda _identifier: None
     )
-    page._apply_report(doctor.build_full_report(tmp_path))
 
-    assert page._groups
+    assert _find_button(page, "Back up now") is not None
+    assert _find_button(page, "Restore") is not None
 
 
 def test_vue_progression_pipeline() -> None:

@@ -38,7 +38,6 @@ from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE  # noqa: E402
 from stalker_gamma_linux.gui import jobs, prefs, viewmodel  # noqa: E402
 from stalker_gamma_linux.gui.navigation import Screen, ShellState  # noqa: E402
 from stalker_gamma_linux.gui.play_session import status_lines  # noqa: E402
-from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage  # noqa: E402
 from stalker_gamma_linux.gui.windows.play_runner import PlayRunner  # noqa: E402
 from stalker_gamma_linux.gui.windows.preferences import PreferencesDialog  # noqa: E402
 from stalker_gamma_linux.gui.windows.progress_view import ProgressPage  # noqa: E402
@@ -47,6 +46,7 @@ from stalker_gamma_linux.gui.windows.startup_probe import ProbeResult, StartupPr
 from stalker_gamma_linux.gui.windows.uninstall_flow import UninstallFlow  # noqa: E402
 from stalker_gamma_linux.gui.windows.update_flow import UpdateFlow  # noqa: E402
 from stalker_gamma_linux.gui.windows.views import placeholders  # noqa: E402
+from stalker_gamma_linux.gui.windows.views.diagnostic import DiagnosticView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.install import InstallView  # noqa: E402
 from stalker_gamma_linux.gui.windows.views.play import PlayView  # noqa: E402
 from stalker_gamma_linux.gui.worker import BackgroundTask  # noqa: E402
@@ -132,17 +132,23 @@ class MainWindow(Adw.ApplicationWindow):
         """One view per `Screen`; the unported ones are placeholders.
 
         DIAGNOSTIC starts as an empty box: `_shell.show_screen` raises without
-        a view, and the real `DoctorPage` is rebuilt at every visit
+        a view, and the real `DiagnosticView` is rebuilt at every visit
         (`_show_diagnostic`).
         """
         self._shell.add_view(Screen.PLAY, self._build_play_view())
         self._shell.add_view(Screen.INSTALL, self._build_install_view())
         self._shell.add_view(Screen.DIAGNOSTIC, Gtk.Box())
-        for screen in (Screen.MODS, Screen.BACKUPS):
-            self._shell.add_view(
-                screen,
-                placeholders.build_redirect_view(screen, on_open_diagnostic=self._show_diagnostic),
-            )
+        self._shell.add_view(
+            Screen.MODS, placeholders.build_mods_view(on_verify=self._start_verify)
+        )
+        self._shell.add_view(
+            Screen.BACKUPS,
+            placeholders.build_backups_view(
+                target=self._preferences.install_path,
+                on_backup=self._start_backup,
+                on_restore=self._start_restore,
+            ),
+        )
         self._shell.add_view(
             Screen.CRASH_REPORT, placeholders.build_crash_view(on_analyze=self._start_postmortem)
         )
@@ -273,19 +279,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._show_diagnostic()
 
     def _show_diagnostic(self) -> None:
-        """(Re)build the DIAGNOSTIC view and show it.
-
-        Rebuilt at every visit so the collection starts fresh; `add_view`
-        replaces the previous view (the empty box until the first visit).
-        """
-        page = DoctorPage(
-            target=self._preferences.install_path,
-            show_toast=self._show_toast,
-            on_verify=self._start_verify,
-            on_backup=self._start_backup,
-            on_restore=self._start_restore,
-        )
-        self._shell.add_view(Screen.DIAGNOSTIC, page)
+        """(Re)build the DIAGNOSTIC view and show it, fresh at every visit so
+        the collection starts from what is on disk now."""
+        view = DiagnosticView(target=self._preferences.install_path, show_toast=self._show_toast)
+        self._shell.add_view(Screen.DIAGNOSTIC, view)
         self._shell.show_screen(Screen.DIAGNOSTIC)
 
     def _on_show_preferences(self) -> None:

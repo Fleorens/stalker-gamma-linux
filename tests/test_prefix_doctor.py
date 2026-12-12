@@ -326,3 +326,28 @@ def test_run_prefix_doctor_purge_shaders_force_bypasses_busy_prefix(
     doctor.run_prefix_doctor(root, purge_shaders=True, force=True, search_dirs=[])
 
     assert not (paths.shaders / "leftover.bin").exists()
+
+
+def test_run_prefix_doctor_routes_output_through_on_progress(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The GUI passes a collector instead of printing to stdout (T23 slice 5)."""
+    monkeypatch.setattr(system, "which", lambda cmd: "/usr/bin/umu-run")
+    monkeypatch.setattr(session, "prefix_in_use", lambda paths: None)
+    root = tmp_path / "install"
+    paths = _make_healthy_prefix(root)
+    compat = _make_proton_dir(tmp_path)
+    (paths.shaders / "dxvk").mkdir(parents=True)
+    (paths.shaders / "dxvk" / "game.dxvk.bin").write_bytes(b"x" * 1000)
+
+    lines: list[str] = []
+    exit_code = doctor.run_prefix_doctor(
+        root, purge_shaders=True, search_dirs=[compat], on_progress=lines.append
+    )
+
+    assert exit_code == 0
+    assert capsys.readouterr().out == ""
+    assert any("1000 B" in line for line in lines)
+    assert any("prefix" in line.lower() for line in lines)

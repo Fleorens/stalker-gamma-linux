@@ -79,8 +79,8 @@ def test_navigate_to_settings_shows_settings(window) -> None:  # type: ignore[no
 
 
 def test_navigate_to_diagnostic_replaces_the_view(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """The DoctorPage is built fresh per visit; the placeholder box is replaced."""
-    monkeypatch.setattr(main_window_module, "DoctorPage", lambda **_kwargs: Gtk.Box())
+    """The DiagnosticView is built fresh per visit; the placeholder box is replaced."""
+    monkeypatch.setattr(main_window_module, "DiagnosticView", lambda **_kwargs: Gtk.Box())
     placeholder = window._shell._views[Screen.DIAGNOSTIC]
 
     window._on_navigate(Screen.DIAGNOSTIC)

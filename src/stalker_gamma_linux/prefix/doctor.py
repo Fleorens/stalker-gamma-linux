@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -192,6 +192,7 @@ def run_prefix_doctor(
     purge_shaders: bool = False,
     force: bool = False,
     search_dirs: Sequence[Path] | None = None,
+    on_progress: Callable[[str], None] | None = None,
 ) -> int:
     """Vérifie l'état du préfixe partagé ; avec `repair`, le remet à l'état nominal.
 
@@ -204,18 +205,23 @@ def run_prefix_doctor(
     le recrée vide, avant le contrôle de santé — indépendant de `repair`, qui
     n'y touche jamais (voir `environment.shader_cache.purge`). Même garde que
     `repair` : refuse si le préfixe est occupé, `force` passe outre.
+
+    `on_progress` : chaque ligne qui partirait sur stdout (la GUI n'a pas de
+    terminal — T23 slice 5). Défaut `None` : impression sur stdout, comme la
+    CLI. Les lignes peuvent être multilignes (`format_prefix_report`).
     """
     root = target if target is not None else DEFAULT_INSTALL_TARGET
     paths = PrefixPaths.under(root)
+    say: Callable[[str], None] = print if on_progress is None else on_progress
 
     if purge_shaders:
         try:
             session.require_free(paths, action=_("purging the shader cache"), force=force)
         except PrefixError as error:
-            print(_("Purge failed: {error}").format(error=error))
+            say(_("Purge failed: {error}").format(error=error))
             return 1
         freed = shader_cache.purge(paths.shaders)
-        print(
+        say(
             _("Shader cache purged: {size} freed ({path}).\n").format(
                 size=format_size(freed), path=paths.shaders
             )
@@ -226,12 +232,12 @@ def run_prefix_doctor(
     if repair and not report.is_healthy:
         try:
             session.require_free(paths, action=_("repairing the prefix"), force=force)
-            provision.ensure_prefix(paths, search_dirs=search_dirs, on_progress=print)
+            provision.ensure_prefix(paths, search_dirs=search_dirs, on_progress=say)
         except PrefixError as error:
-            print(format_prefix_report(report))
-            print(_("\nRepair failed: {error}").format(error=error))
+            say(format_prefix_report(report))
+            say(_("\nRepair failed: {error}").format(error=error))
             return 1
         report = build_prefix_report(paths, search_dirs)
 
-    print(format_prefix_report(report))
+    say(format_prefix_report(report))
     return 0 if report.is_healthy else 1

@@ -1101,3 +1101,63 @@ scrollbar slider {
 scrollbar slider:hover {
   background-color: alpha(@rad, 0.5);
 }
+
+/* -- Diagnostic view (v3, design §3) --------------------------------------------------------- */
+
+/* Toolbar: the "COMMANDS FOR" prompt (faint), the distro tabs and the save
+ * link. GTK CSS has no text-transform, so the labels carry their casing. */
+.diag-toolbar-prompt {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: @ink_faint;
+}
+
+/* Distro tabs: flat text buttons, faint until active (lime), hover lime. */
+.distro-tab {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 4px 10px;
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: @ink_faint;
+}
+
+.distro-tab:hover,
+.distro-tab.active {
+  color: @rad_bright;
+}
+
+/* "Save a report for an issue": lime. The design underlines it, but GTK CSS
+ * has no text-decoration — the colour carries the emphasis alone. */
+.diag-save {
+  color: @rad_bright;
+}
+
+/* Accordion rows: the "+" / "−" marker, lime, only on rows with a fix. */
+.diag-sign {
+  font-family: "Oswald", "Noto Sans Display Condensed", "Noto Sans", sans-serif;
+  font-size: 22px;
+  color: @rad_bright;
+}
+
+/* Row header button: the design's compact padding inside the 56px `.row`. */
+.diag-row-head {
+  padding: 6px 4px;
+}
+
+/* The expanded fix area under a row header. */
+.diag-fix {
+  padding: 0 4px 16px;
+}
+
+/* The copyable command of a fix row: mono lime on the console background.
+ * `.console text` would colour it log green, so this rule names the node's
+ * own class to win over it. */
+.console text.diag-cmd {
+  color: @rad_bright;
+}

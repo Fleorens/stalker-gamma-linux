@@ -234,22 +234,15 @@ def _progress(app: Adw.Application, destination: Path) -> None:
 def _doctor(app: Adw.Application, destination: Path) -> None:
     from stalker_gamma_linux import doctor
     from stalker_gamma_linux.gui.navigation import Screen
-    from stalker_gamma_linux.gui.windows.doctor_view import DoctorPage
     from stalker_gamma_linux.gui.windows.main_window import MainWindow
 
     window = MainWindow(application=app)
-    page = DoctorPage(
-        target=DEMO_ROOT,
-        show_toast=lambda _text: None,
-        on_verify=lambda _repair: None,
-        on_backup=lambda: None,
-        on_restore=lambda _identifier: None,
-    )
-    window._shell.add_view(Screen.DIAGNOSTIC, page)
-    window._shell.show_screen(Screen.DIAGNOSTIC)
-    # La collecte réelle tourne dans un thread et n'aboutirait jamais sans
-    # boucle GTK : on la joue ici, sur la machine courante.
-    page._apply_report(doctor.build_full_report(DEMO_ROOT))
+    window._on_navigate(Screen.DIAGNOSTIC)
+    view = window._shell._views[Screen.DIAGNOSTIC]
+    # La collecte réelle tourne dans un thread et n'aboutirait pas sans boucle
+    # GTK : on la joue ici, sur la machine courante. Si le thread aboutit
+    # pendant la capture, il re-rend le même rapport — sans effet.
+    view._apply_report(view._generation, doctor.build_full_report(DEMO_ROOT), 0)
     _capture(window, destination)
 
 
