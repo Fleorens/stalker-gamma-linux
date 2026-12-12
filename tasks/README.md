@@ -81,6 +81,24 @@ natif), une **présence dans les guides Linux du wiki GAMMA et son Discord**, et
 l'**i18n au-delà de en/fr** (ru/uk/pl/de : le workflow gettext est déjà en
 place, c'est du volume, pas de la complexité).
 
+### Phase 6 — GUI v3 (handoff design du 2026-12-11)
+
+Nouveau design pour la GUI GTK4/libadwaita : une fenêtre unique plein écran,
+la navigation textuelle dans l'en-tête (`PLAY | INSTALL | … | SETTINGS`), huit
+vues dans un `Gtk.Stack`, l'illustration de la Zone derrière (nette sur Play,
+pré-floutée ailleurs) et une overlay CRT (scanlines + vignette) dessus.
+L'`Adw.NavigationView` est abandonnée. La référence vit hors git, dans
+`design_handoff_gamma_launcher_v3/` (clone principal).
+
+| # | Tâche | Modèle recommandé | Dépend de | Priorité |
+|---|-------|-------------------|-----------|----------|
+| T23 | GUI v3 : launcher plein écran, navigation textuelle, huit vues — ✅ livrée (2026-12-12) | modèle local (Qwen4) via `dev run`, une slice à la fois, chacune revue par Claude Code | T08, T12, T17, T18, T20, T21 | 🟠 interface |
+
+Les onze slices de la fiche ont été jouées dans l'ordre (une slice = un
+`dev run`, revue par Claude Code) ; la dernière (2026-12-12) ferme la phase :
+traductions françaises, captures anglaises des huit vues, section GUI de
+`docs/ARCHITECTURE.md`, captures du README.
+
 ## Règle de choix des modèles
 
 Chaque fiche annonce un modèle **et un niveau d'effort** : à modèle égal,

@@ -1,25 +1,32 @@
 #!/usr/bin/env python3
-"""Régénère les captures d'écran de `docs/screenshots/`.
+"""Regenerate the screenshots in `docs/screenshots/`.
 
-Pourquoi un script : ces images sont la première chose que voit quelqu'un qui
-découvre le dépôt, et elles se démodent au premier changement d'interface. Les
-refaire à la main, c'est quatre captures à recadrer, avec un chemin
-d'installation personnel affiché en clair dedans.
+Why a script: these images are the first thing someone discovers the
+repository by, and they go stale at the first interface change. Redoing them
+by hand means cropping several captures, with a personal install path printed
+in clear inside.
 
-Ce que fait le script à la place :
+What the script does instead:
 
-- il installe un **environnement de démonstration** jetable (XDG redirigé vers
-  un dossier temporaire, install fictive sous `/home/stalker/Games/GAMMA`), si
-  bien qu'aucune capture ne publie de chemin réel ;
-- il construit chaque écran pour de vrai, puis le rend **hors écran** via
-  `Gtk.WidgetPaintable` + `Gsk.CairoRenderer` — pas d'outil de capture système,
-  donc le résultat est le même sous KDE, GNOME ou sur un runner CI.
+- it installs a disposable **demo environment** (XDG redirected to a
+  temporary folder, a fictitious install under `/home/stalker/Games/GAMMA`),
+  so no capture publishes a real path;
+- it builds each screen for real, then renders it **offscreen** via
+  `Gtk.WidgetPaintable` + `Gsk.CairoRenderer` — no system capture tool, so
+  the result is the same under KDE, GNOME or on a CI runner.
 
-La fenêtre doit tout de même être *présentée* le temps du rendu : GTK n'alloue
-et ne dessine rien tant qu'un widget n'est pas mappé. Elle apparaît donc une
-fraction de seconde par capture, sans décoration.
+The window still has to be *presented* for the duration of the render: GTK
+does not allocate or draw anything until a widget is mapped. So it appears
+for a fraction of a second per capture, without decorations.
 
-Usage : python scripts/capture_screenshots.py [dossier] [--language fr]
+Two capture sets:
+
+- French (default): nine captures with French names, the INSTALL view shown
+  twice (fresh state and running state).
+- English (`--language en`): one capture per view, named after the view
+  (`play.png`, `install.png`, `diagnostic.png`, ...).
+
+Usage: python scripts/capture_screenshots.py [output] [--language fr|en]
 """
 
 from __future__ import annotations
@@ -483,6 +490,34 @@ def _settings(app: Adw.Application, destination: Path) -> None:
     _capture(window, destination)
 
 
+# The French set: nine captures with French names, the INSTALL view shown
+# twice (fresh state and running state). Historic layout, kept as-is.
+_FRENCH_CAPTURES = (
+    ("accueil", _home),
+    ("pre-installation", _pre_install),
+    ("installation", _progress),
+    ("diagnostic", _doctor),
+    ("mods", _mods),
+    ("backups", _backups),
+    ("crash-report", _crash),
+    ("update", _update),
+    ("settings", _settings),
+)
+
+# The English set: one capture per view, named after the view (Screen names).
+# INSTALL is captured in its fresh state — the first thing a user meets.
+_ENGLISH_CAPTURES = (
+    ("play", _home),
+    ("install", _pre_install),
+    ("diagnostic", _doctor),
+    ("mods", _mods),
+    ("backups", _backups),
+    ("crash-report", _crash),
+    ("update", _update),
+    ("settings", _settings),
+)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -491,7 +526,7 @@ def main() -> int:
         default=Path(__file__).resolve().parent.parent / "docs" / "screenshots",
         type=Path,
     )
-    parser.add_argument("--language", default="fr", help="locale gettext des captures")
+    parser.add_argument("--language", default="fr", help="gettext locale for the captures")
     arguments = parser.parse_args()
     os.environ["LANGUAGE"] = arguments.language
 
@@ -499,17 +534,8 @@ def main() -> int:
     _install_demo_state()
     app = _application()
 
-    for name, render in (
-        ("accueil", _home),
-        ("pre-installation", _pre_install),
-        ("installation", _progress),
-        ("diagnostic", _doctor),
-        ("mods", _mods),
-        ("backups", _backups),
-        ("crash-report", _crash),
-        ("update", _update),
-        ("settings", _settings),
-    ):
+    captures = _ENGLISH_CAPTURES if arguments.language == "en" else _FRENCH_CAPTURES
+    for name, render in captures:
         render(app, arguments.output / f"{name}.png")
     return 0
 

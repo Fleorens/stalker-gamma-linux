@@ -26,7 +26,9 @@ class TestStatusDisplay:
         assert tone is Tone.OK
 
     def test_missing_and_outdated_are_amber(self) -> None:
-        assert diagnostic.status_display(Status.MISSING) == ("Missing", Tone.WARN)
+        # Distinct msgid from the MODS "Missing" files: the prerequisite status
+        # translates to "Manquant", not to "Disparus".
+        assert diagnostic.status_display(Status.MISSING) == ("Absent", Tone.WARN)
         assert diagnostic.status_display(Status.OUTDATED) == ("Outdated", Tone.WARN)
 
     def test_unavailable_and_optional_are_faint(self) -> None:

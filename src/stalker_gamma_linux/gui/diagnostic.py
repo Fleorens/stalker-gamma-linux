@@ -66,7 +66,9 @@ def status_display(status: Status) -> tuple[str, Tone]:
     """
     return {
         Status.OK: (_("OK"), Tone.OK),
-        Status.MISSING: (_("Missing"), Tone.WARN),
+        # Distinct msgid from the MODS "Missing" files ("Disparus" in French):
+        # a prerequisite that is not there is "Absent" → "Manquant".
+        Status.MISSING: (_("Absent"), Tone.WARN),
         Status.OUTDATED: (_("Outdated"), Tone.WARN),
         Status.UNAVAILABLE: (_("Not available here"), Tone.MUTED),
         Status.OPTIONAL: (_("Not installed"), Tone.MUTED),

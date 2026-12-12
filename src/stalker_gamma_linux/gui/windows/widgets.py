@@ -158,7 +158,11 @@ class ContentPage(Gtk.ScrolledWindow):
         self._body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=28)
         self._body.append(self.header)
 
-        clamp = Adw.Clamp(maximum_size=1040)
+        # The threshold equals the maximum so the column is simply
+        # min(available, 1040): with the default threshold Adw.Clamp eases the
+        # width by the child's minimum size, and each view's header started at a
+        # different x.
+        clamp = Adw.Clamp(maximum_size=1040, tightening_threshold=1040)
         clamp.add_css_class("view-column")
         clamp.set_child(self._body)
         self.set_child(clamp)

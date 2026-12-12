@@ -117,36 +117,6 @@ window.background {
 
 /* -- Readability veils ----------------------------------------------------------- */
 
-/* Home: the artwork stays visible at the top, the bottom content detaches.
- * Many close stops rather than four: a gradient with abrupt slopes produces
- * a visible *break* where the slope changes — over artwork, it reads as an
- * extra horizon line. */
-.scrim {
-  background-image: linear-gradient(
-    to bottom,
-    alpha(@zone_void, 0.60) 0%,
-    alpha(@zone_void, 0.30) 12%,
-    alpha(@zone_void, 0.12) 26%,
-    alpha(@zone_void, 0.11) 40%,
-    alpha(@zone_void, 0.16) 52%,
-    alpha(@zone_void, 0.27) 62%,
-    alpha(@zone_void, 0.45) 71%,
-    alpha(@zone_void, 0.66) 79%,
-    alpha(@zone_void, 0.84) 88%,
-    alpha(@zone_void, 0.95) 95%,
-    @zone_void 100%
-  );
-}
-
-/* Content pages: flat, dense veil — text is read there, not an image. */
-.scrim-content {
-  background-image: linear-gradient(
-    to bottom,
-    alpha(@zone_void, 0.72) 0%,
-    alpha(@zone_void, 0.86) 100%
-  );
-}
-
 /* v3 home veil: left to right, the artwork stays visible on the right where
  * nothing is written. The stops run through `veil_base` so the whole veil
  * family shares one tint. */
@@ -195,46 +165,7 @@ window.background {
   background-image: url("../../assets/background-blur.jpg");
 }
 
-/* -- Identity: title bar signature ----------------------------------------------- */
-
-.wordmark {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 3px;
-  color: alpha(@ink, 0.72);
-  text-shadow: 0 1px 6px alpha(@zone_void, 0.9);
-}
-
-.wordmark-accent {
-  color: @rad;
-}
-
-/* -- Bottom band: the launcher's "bridge" ------------------------------------------ */
-
-/* The bottom content no longer sits on the image, it rests on a bridge:
- * darkened rather than outlined, to detach from the artwork without adding
- * a line. A @rad tint or a crisp `border` read as a second horizon line,
- * right above the real one — the artwork is already the brightest thing at
- * that height, so a "light" hairline there became an extra hairline. */
-.deck {
-  box-shadow: 0 -18px 22px -6px alpha(@zone_void, 0.55);
-}
-
 /* -- Titles ------------------------------------------------------------------------ */
-
-.hero-title {
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: 5px;
-  color: @ink;
-  text-shadow: 0 2px 16px alpha(@zone_void, 0.95);
-}
-
-.hero-subtitle {
-  font-size: 12px;
-  color: alpha(@ink_dim, 0.9);
-  text-shadow: 0 1px 8px alpha(@zone_void, 0.9);
-}
 
 /* Zone intertitle ("Steps", "Engine log"): small, spaced, discreet. No
  * `text-transform`: GTK 4.14 (the target) does not have it, so the casing
@@ -244,161 +175,6 @@ window.background {
   font-weight: 800;
   letter-spacing: 2px;
   color: @ink_faint;
-}
-
-/* -- Status tiles -------------------------------------------------------------------- */
-
-/* One datum each, aligned: this is what replaces the sentence nobody read
- * under the title. */
-.tile {
-  background-color: alpha(@card, 0.72);
-  border: 1px solid alpha(@ink, 0.08);
-  border-radius: 10px;
-  padding: 8px 14px;
-}
-
-.tile-label {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: @ink_faint;
-}
-
-.tile-value {
-  font-size: 14px;
-  font-weight: 700;
-  color: @ink;
-}
-
-.tile-value-accent {
-  color: @rad_bright;
-}
-
-.tile-value-warn {
-  color: @amber;
-}
-
-/* -- State chips ---------------------------------------------------------------------- */
-
-/* Shared name, deliberately: `.chip` is the old pill (status, space,
- * prereq); the v3 34px volume chip is `.volume-chip` (see below), so the
- * two do not collide. */
-.chip {
-  border-radius: 999px;
-  padding: 5px 14px;
-  min-height: 0;
-  font-size: 12px;
-  font-weight: 700;
-  background-color: alpha(@card, 0.85);
-  border: 1px solid alpha(@ink, 0.12);
-  color: alpha(@ink, 0.88);
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
-}
-
-button.chip:hover {
-  background-color: shade(@card, 1.15);
-  border-color: alpha(@rad, 0.35);
-}
-
-.chip-ok {
-  background-color: alpha(@rad_deep, 0.28);
-  border-color: alpha(@rad, 0.45);
-  color: @rad_bright;
-}
-
-.chip-warn {
-  background-color: alpha(@amber, 0.16);
-  border-color: alpha(@amber, 0.45);
-  color: @amber;
-}
-
-.chip-error {
-  background-color: alpha(@blood, 0.16);
-  border-color: alpha(@blood, 0.5);
-  color: @blood;
-}
-
-/* Status dot: the coloured point preceding the label. */
-.status-dot {
-  min-width: 8px;
-  min-height: 8px;
-  border-radius: 999px;
-  background-color: @ink_faint;
-}
-
-.status-dot.chip-ok {
-  background-color: @rad_bright;
-  box-shadow: 0 0 8px alpha(@rad, 0.8);
-}
-
-.status-dot.chip-warn {
-  background-color: @amber;
-  box-shadow: 0 0 8px alpha(@amber, 0.7);
-}
-
-.status-dot.chip-error {
-  background-color: @blood;
-  box-shadow: 0 0 8px alpha(@blood, 0.7);
-}
-
-/* -- Actions (old views) --------------------------------------------------------------- */
-
-/* PLAY / INSTALL: the only deliberately loud element on the screen. */
-.action-play {
-  background-image: linear-gradient(160deg, @rad_bright 0%, @rad_deep 100%);
-  color: @rad_ink;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  border: none;
-  border-radius: 12px;
-  box-shadow:
-    0 3px 18px alpha(@rad, 0.30),
-    inset 0 1px 0 alpha(white, 0.28);
-  transition: box-shadow 160ms ease-out, background-image 160ms ease-out;
-}
-
-.action-play:hover {
-  background-image: linear-gradient(
-    160deg,
-    shade(@rad_bright, 1.10) 0%,
-    shade(@rad_deep, 1.10) 100%
-  );
-  box-shadow:
-    0 4px 24px alpha(@rad, 0.48),
-    inset 0 1px 0 alpha(white, 0.30);
-}
-
-.action-play:active {
-  background-image: linear-gradient(160deg, @rad_deep 0%, shade(@rad_deep, 0.72) 100%);
-  box-shadow: inset 0 2px 6px alpha(@zone_void, 0.45);
-}
-
-.action-play:disabled {
-  background-image: none;
-  background-color: alpha(@ink, 0.07);
-  color: alpha(@ink, 0.32);
-  box-shadow: none;
-}
-
-/* Secondary actions: dark glass, contour that lights up on hover. */
-.action-secondary {
-  background-color: alpha(@card, 0.82);
-  border: 1px solid alpha(@ink, 0.13);
-  color: @ink;
-  font-weight: 700;
-  font-size: 13px;
-  border-radius: 10px;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
-}
-
-.action-secondary:hover {
-  background-color: shade(@card, 1.15);
-  border-color: alpha(@rad, 0.40);
-}
-
-.action-secondary:active {
-  background-color: alpha(@zone_void, 0.9);
 }
 
 /* -- Glass card (old views) -------------------------------------------------------------- */
@@ -438,10 +214,6 @@ button.chip:hover {
 
 .console-cmd {
   color: @ink_faint;
-}
-
-.console-phase {
-  color: @rad_bright;
 }
 
 .console-log {
@@ -555,20 +327,6 @@ progressbar.gauge.tone-warn > trough > progress {
 
 progressbar.gauge.tone-error > trough > progress {
   background-color: @blood;
-}
-
-/* Verdict gauge of the install dialog (old): kept AFTER the new `.gauge`
- * rules — same specificity, so source order decides and these must win. The
- * fill carries the verdict, not the accent. `gauge-ok` has no rule: the
- * default lime fill above is exactly the OK verdict. */
-progressbar.gauge-warn > trough > progress {
-  background-image: linear-gradient(90deg, @rust, @amber);
-  box-shadow: 0 0 10px alpha(@amber, 0.4);
-}
-
-progressbar.gauge-error > trough > progress {
-  background-image: linear-gradient(90deg, shade(@blood_btn, 0.6), @blood);
-  box-shadow: 0 0 10px alpha(@blood, 0.4);
 }
 
 /* -- Failure banner (old views) ----------------------------------------------------------- */
@@ -951,8 +709,7 @@ switch.toggle slider {
   margin: 3px;
 }
 
-/* Volume chip: the mount-point selector of the install card. NOT `.chip`
- * (the old pill keeps that name — see the chips section above). */
+/* Volume chip: the mount-point selector of the install card. */
 .volume-chip {
   min-height: 34px;
   border-radius: 5px;
@@ -1063,13 +820,10 @@ switch.toggle slider {
 
 /* -- Keyboard focus -------------------------------------------------------------------------- */
 
-/* Visible on everything, no exception (rule 3 in the header). The old
- * selectors are kept: they are buttons, so `button:focus-visible` already
- * covers them, but they document the old views' entry points. */
+/* Visible on everything, no exception (rule 3 in the header). The named
+ * selectors are buttons, so `button:focus-visible` already covers them;
+ * they are listed to document the entry points of the interface. */
 button:focus-visible,
-.action-play:focus-visible,
-.action-secondary:focus-visible,
-button.chip:focus-visible,
 .nav-link:focus-visible,
 .text-link:focus-visible,
 .btn-primary:focus-visible,
