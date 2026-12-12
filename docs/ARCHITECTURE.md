@@ -677,213 +677,387 @@ rather than a raw traceback.
 
 ## GTK4/libadwaita GUI (T08)
 
-### No business logic in the GUI: `output.Reporter` + existing callbacks
+The GUI (`src/stalker_gamma_linux/gui/`) is a full-window launcher, redesigned
+in T23 (v3): one `Adw.ApplicationWindow`, text navigation across the header
+(`PLAY | INSTALL | DIAGNOSTIC | MODS | BACKUPS | CRASH REPORT | UPDATE |
+SETTINGS`), eight views shown one at a time in a `Gtk.Stack`, Zone artwork
+behind and a CRT scanline overlay on top. There is no `Adw.NavigationView` and
+no page push any more: every view is a page of the stack, and the header is
+the only navigation.
 
-The GUI (`src/stalker_gamma_linux/gui/`) consumes exactly the same functions as
-the CLI (`orchestrator.run_install`/`run_update`,
-`mo2.session.run_mo2`/`run_play`, `doctor.build_full_report`) — nothing is
-reimplemented. Two small additions, shared with the CLI and tested independently
-of GTK, made this possible:
+### No business logic in the GUI: the same functions as the CLI
+
+The GUI consumes exactly the same functions as the CLI (`orchestrator.run_install`/
+`run_update`, `mo2.session.run_mo2`/`run_play`, `doctor.build_full_report`,
+`integrity.run_verify`, `backups.run_backup`/`run_restore`,
+`postmortem.analysis.build_postmortem`) — nothing is reimplemented. What made
+this possible, already in place since T08:
 
 1. **`output.Reporter`** (structural protocol): `orchestrator.run_install`/
-   `run_update` used to call `output.header`/`step`/`warn`/… hard-coded
-   (`rich` + logger). They now accept `reporter: Reporter =
-   output.console_reporter` — the CLI does not change behavior (the default is the
-   old `output.py`), the GUI provides `gui.worker.QueueReporter`, which pushes
-   each event onto a `queue.Queue` instead of printing it.
+   `run_update` accept `reporter: Reporter = output.console_reporter` — the CLI
+   does not change behavior (the default is the old `output.py`), the GUI
+   provides `gui.worker.QueueReporter`, which pushes each event onto a
+   `queue.Queue` instead of printing it.
 2. **`cancel_event: threading.Event | None`**: added to `engine.process.run`,
-   `prefix.process.run_in_prefix`, and propagated through `engine/runner.py`,
-   `prefix/provision.py`/`proton.py`/`verbs.py`/`download.py` and
-   `orchestrator.run_install`/`run_update`. A dedicated “watchdog” thread
-   (`_watch_cancellation`) kills the subprocess (`terminate` then `kill`) as soon
-   as the event is raised; the subprocess then raises `EngineCancelledError`/
-   `PrefixCancelledError` instead of the usual error code.
-   `orchestrator.CANCELLED_EXIT_CODE` (130, POSIX convention 128+SIGINT) is
-   returned in this case — the interrupted step is not marked done in `state.py`,
-   a re-run plays it. Never passed through the CLI (`None` by default): unchanged
-   behavior.
+   `prefix.process.run_in_prefix`, and propagated through the pipeline and
+   `orchestrator.run_install`/`run_update`. A dedicated "watchdog" thread
+   (`_watch_cancellation`) kills the subprocess (`terminate` then `kill`) as
+   soon as the event is raised; the subprocess then raises
+   `EngineCancelledError`/`PrefixCancelledError` instead of the usual error
+   code. `orchestrator.CANCELLED_EXIT_CODE` (130, POSIX convention
+   128+SIGINT) is returned in this case — the interrupted step is not marked
+   done in `state.py`, a re-run plays it. Never passed through the CLI (`None`
+   by default): unchanged behavior.
 
-`mo2.session.run_mo2`/`run_play` were hard-wired to `print()`; they now accept
-`on_progress: Callable[[str], None] | None` (falling back to `print` if absent,
-resolved dynamically to stay monkeypatchable — see the late-binding trap below).
-`doctor.py` was split: `build_full_report()` does the collection (returns a
-`DoctorReport` structured, `Requirement` per `Requirement`, with `install_hint`);
+`mo2.session.run_mo2`/`run_play` accept `on_progress: Callable[[str], None] |
+None` (falling back to `print` if absent). `doctor.py` was split:
+`build_full_report()` does the collection (returns a structured `DoctorReport`);
 `run_doctor()` (CLI) is the only function in the module that prints.
 
 Trap encountered: `on_progress: ProgressCallback = print` as the *default value*
 binds `print` to the module import — a test that monkeypatches `builtins.print`
-later sees nothing. The fix (already in use elsewhere in the code,
-`engine/process.py` etc.): `on_progress: ... | None = None` + `progress =
+later sees nothing. The fix: `on_progress: ... | None = None` + `progress =
 on_progress or print` **in the body** of the function, resolved on every call.
 
-### Pure modules (`viewmodel`, `worker`, `prefs`, `phases`, `space`, `summary`, `format`): testable without `gi`
+T23 added five optional keyword parameters, all `None` by default so the CLI
+behavior is unchanged — each is the smallest hook that lets a view receive a
+result the CLI only prints:
 
-`gui/__init__.py` is empty of any import: these modules never depend on PyGObject
-and are tested by `pytest` like any other module of the project
+- `integrity.run_verify(..., on_report)`: called once with the final
+  `IntegrityReport` (the MODS view renders its counters and finding rows from
+  it);
+- `orchestrator.run_update(..., on_merge)`: called once with the `MergeOutcome`
+  of the modlist merge (the UPDATE view shows what the merge actually did);
+- `prefix.session.game_running()`: public predicate — the same `pgrep` signals
+  as `prefix_in_use`, restricted to the game executables (an open MO2 alone is
+  not a session); degrades to `False` when `pgrep` is unavailable ("no session
+  detected", never an error). The PLAY view tracks "in the Zone" with it;
+- `prefix.doctor.run_prefix_doctor(..., on_progress)`: progress lines for the
+  DIAGNOSTIC view's prefix-repair card;
+- `steam.run_steam_shortcut(..., on_error)`: refusal messages (Steam running)
+  for the SETTINGS view's Steam switch, which snaps back with the message as a
+  toast.
+
+### The shell: text navigation, one window at a time
+
+`gui/windows/shell.py` — `Shell(Gtk.Overlay)` — stacks three layers:
+
+- a **background** `Gtk.Stack` (crossfade 500 ms), the only layer that drives
+  the window size: page `home` carries `.window-artwork-sharp` + `.veil-home`
+  (the PLAY view, artwork as the subject), page `content` carries
+  `.window-artwork-blur` + `.veil-content` (every other view, artwork as
+  ambiance);
+- a **foreground** overlay (`set_measure_overlay(..., False)`, so it never
+  drives the size): an `Adw.HeaderBar` + the view `Gtk.Stack` (crossfade
+  500 ms, one page per screen);
+- a **CRT** overlay on top (`.crt`, `can_target=False`, `can_focus=False`):
+  scanlines and vignette, pure CSS (see "Visual identity").
+
+The header bar carries the logo button (→ PLAY, wordmark fallback when the
+texture is missing), the navigation links as the title widget (flat buttons:
+`nav_label` + a hidden state dot + `|` separators), and the status pill
+(pack_end, → DIAGNOSTIC). A click does not switch views by itself: the shell
+calls `on_navigate(screen)` when set, and the window decides what that means
+(`MainWindow._on_navigate`):
+
+- while a task owns the window, navigation is refused with a toast — wait for
+  it to finish or cancel it;
+- DIAGNOSTIC is rebuilt fresh at every visit (its data is a full report run on
+  a thread; keeping a stale one would be a lie);
+- CRASH_REPORT clears the unread-crash dot;
+- INSTALL makes sure the prerequisites probe has run and shows the target page
+  when no install is active.
+
+**The hidden task page.** The view stack has a special `task` page:
+`show_task(widget)` pushes the page that owns the window (the legacy MO2
+progress page uses it), `clear_task()` removes it only when it is not visible
+(removing a visible child would blank the stack). While the task page is up,
+`current_screen` is `None` and every nav button loses its `active` class. The
+method is deliberately not named `show` — that would override `Gtk.Widget.show`.
+
+**`gui/navigation.py` is pure** (no `gi`): the `Screen` enum (the eight views,
+in navigation order), `screen_info()` (nav label, number, title, subtitle per
+screen) and `nav_dots()`/`status_pill()` (what the header signals). Two
+decisions worth recording:
+
+- `screen_info()` builds its dict **per call**, so `_()` sees the language
+  active at draw time rather than at import — and a new `Screen` without an
+  entry raises `KeyError` instead of silently rendering a blank header;
+- the nav labels are stored UPPERCASE in the strings, because GTK CSS has no
+  `text-transform`.
+
+The dots come from a `ShellState` (missing prerequisites, unread crash, update
+available, install running): missing > 0 → DIAGNOSTIC (warn), unread crash →
+CRASH REPORT (error), update available → UPDATE (ok), install running →
+INSTALL (ok, pulsing). The status pill reads the same missing-prerequisite
+count: `None` → "…", 0 → "Ready", n → "{count} to fix" (one wording for both
+numbers, so `_()` + `format`, not `ngettext`).
+
+### The eight views
+
+One module per view in `gui/windows/views/`, display only — every decision a
+view makes from data lives in a pure `gui/` module (next section). The shared
+display widgets (`gui/windows/widgets.py` — `Lamp`, `NumberBadge`,
+`ViewHeader`, `ContentPage`, `apply_tone`) are display only too, no threads;
+`apply_tone` swaps the `tone-*` class atomically.
+
+- **PLAY** (`play.py`): status lines, crash banner, the PLAY call to action and
+  the launching steps. `PlayRunner` owns the session state machine: `jobs.play`
+  returns as soon as MO2 has spawned Anomaly detached, so a 2 s `GLib` timeout
+  drains the job events and checks `game_running()` **on a worker thread** (a
+  `pgrep` subprocess, never the GTK thread). The state machine
+  (`gui/play_session.py`, pure): idle → launching → running → idle; a failed
+  launch goes straight back to idle (no session, no post-mortem), and a game
+  that never appears is abandoned silently — the polling stops, no banner. The
+  monotonic `now` is supplied by the caller: the module never reads a clock.
+- **INSTALL** (`install.py` + pure `gui/install_view.py`): two pages in one
+  stack. **Target** — the "Fresh install" card (numbered steps, volume chips, a
+  space gauge with the 160 GiB tick, prerequisites, options, START/RESUME
+  INSTALL, or NOT ENOUGH SPACE) and the "Already on disk" card (folder picker →
+  adoption plan → confirmation — the import flow that used to live in a
+  dialog). **Running** — percent, bar, elapsed/remaining, CANCEL (no Pause: the
+  backend cannot pause), the phase timeline and the console; at 100%, "Done.
+  Ready to play." with a PLAY button. The install view owns its task:
+  navigation stays allowed while it runs (the INSTALL nav dot pulses instead).
+- **DIAGNOSTIC** (`views/diagnostic.py`, pure `gui/diagnostic.py`): the same
+  data as `doctor` — `doctor.build_full_report` in a thread, nothing
+  recalculated — with the verdict on top, copy-paste remediation commands per
+  distro, and the prefix-repair card (`run_prefix_doctor` with `on_progress`).
+  The integrity and backup groups moved to their own views.
+- **MODS** (`views/mods.py`, pure `gui/mods_check.py`): the check is
+  `integrity.run_verify` in a `BackgroundTask` (~84k files, minutes); the
+  counters, finding rows and repair texts come from the pure module, the report
+  arrives via `on_report`. The repair card is a state machine (idle → confirm →
+  running → done) and its promise is `build_repair_plan`'s own split —
+  player-added mods are never in it.
+- **BACKUPS** (`views/backups.py`, pure `gui/backups_view.py`): the jobs are the
+  CLI's own `backups.run_backup`/`run_restore` in a `BackgroundTask`; the
+  restore confirmation is built from `build_restore_plan` — the same dry run the
+  CLI prints. A restore is refused while the game or MO2 holds the prefix
+  (`prefix_in_use`): the guard is drawn before the click, not discovered at it.
+- **CRASH REPORT** (`views/crash_report.py`, pure `gui/crash.py`):
+  `postmortem.analysis.build_postmortem` — the CLI's `postmortem` command
+  function — on a thread each time the view is shown (a bounded read, but it
+  touches disk); the view refreshes on "map", which a `Gtk.Stack` fires exactly
+  when a page becomes visible, so the nav link and the crash banner both land
+  here. The verdict card, trace lines and suspect rows are decided in the pure
+  module, reusing the `postmortem.report` texts: nothing is recomputed.
+- **UPDATE** (`views/update.py`, pure `gui/update_view.py`): the update is
+  `orchestrator.run_update` in a `BackgroundTask`; step cards follow
+  `orchestrator.update_phase_labels` through `gui.phases.Timeline`; the merge
+  rows show the real `MergeOutcome` via `on_merge`. The "Keep my changes"
+  checkbox is read on the GTK thread at run start and picks the merge variant
+  (four steps or three).
+- **SETTINGS** (`views/settings.py`, pure `gui/settings_view.py`): the
+  performance and shortcut switches save `gui.prefs` immediately — there is no
+  save dialog, the window is told via `on_saved` (and re-probes only if the
+  install path moved); the Steam switch calls `steam.run_steam_shortcut` off the
+  GTK thread (needs Steam closed, insensitive while running, refusal snaps back
+  with the message as a toast); the install folder, Proton-GE version, desktop
+  shortcut, Uninstall and About live here — features the v3 design does not show
+  on the main views but must keep.
+
+### Pure modules: every decision lives outside `gi`
+
+`gui/__init__.py` is empty of any import: the pure modules never depend on
+PyGObject and are tested by `pytest` like any other module of the project
 (`tests/test_gui_*.py`), including on a machine without GTK4/libadwaita. Only
 `gui/app.py`, `gui/theme/` and `gui/windows/*.py` import `gi`.
 
-The “launcher” rendering (post-T08 overhaul) rests on six additional pure
-modules, each with its test suite:
+The v3 rule: **every decision a view makes from data lives in a pure module**
+with its own test suite — the views lay out, the modules decide. Besides the
+modules T08 already had:
 
-- **`phases.py`**: immutable timeline of install/update steps. Each
-   `Reporter` event (`step`/`skip` indexed “n/total”, `progress`,
-   `error`, `success`) produces a **new** `Timeline`; the progress view only
-   redraws it (states done / already done / in progress with engine detail /
-   failure) and draws from it a **real fraction** — no more pulsating bar during
-   an installation.
-- **`space.py`**: free space on the volume of the target
-   (`shutil.disk_usage` on the first existing ancestor), verdict
-   OK / tight / insufficient / unknown. The pre-installation dialog blocks
-   under `MINIMUM_FREE_BYTES` (160 GiB) and warns under
-   `RECOMMENDED_FREE_BYTES` (250 GiB, upstream recommendation). These two
-   thresholds come from `sizing.py` (see “Disk sizing” below) — no local
-   constant.
-- **`summary.py`**: compresses the `EnvironmentReport` (7 prerequisites) into a
-   chip “System ready / N missing prerequisites” for the home — the collection
-   runs in a thread at startup and on every return from a task.
-- **`format.py`**: parsing of “n/total” indices, sizes (`Gio`), durations, and
-   the `UNKNOWN` constant (“—”): “je ne sais pas” must have *one* single
-   appearance throughout the interface, and never be written “0”.
-- **`stats.py`**: the figures of the home tiles — mods **active /
-   installed** (“579 / 728”) and launcher version. The denominator comes from a
-   single `scandir` on `<root>/gamma/mods` (no recursive descent: MO2 puts a
-   folder per mod flat), the numerator from the `modlist.txt` of the
-   `G.A.M.M.A` profile — this is the number Mod Organizer itself shows. The
-   separators are excluded from both: they are real folders, but never active
-   mods, and at the denominator they would make the fraction unreachable.
-   Read in the same polling thread as the environment and disk space.
-- **`jobs.py`**: the seven long tasks (install, update, verify, backup,
-   restore, play, MO2) described outside GTK — title, function to launch in the
-   thread, cancellability, step labels. Each `run` calls exactly the function
-   that the corresponding CLI command calls; the point of the module is that
-   these connections are verifiable without displaying a window.
-
-### Visual identity: `gui/theme/`, and generated artwork
-
-The visual identity lives in `gui/theme/` — no view does inline CSS: they lay
-down classes (`deck`, `tile`, `console`, `phase-node`…) and `theme/style.css`
-decides their rendering. Four decisions structure this file:
-
-- **the CSS is a CSS file**, not a Python string. A 460-line sheet in a f-string
-  forces doubling every brace and forbids any normal re-reading. It is declared
-  in `package-data`: without this line, a `pip` installation would ship a GUI
-  without style;
-- **one definition per color**, in `@define-color` at the head of the file — and
-  not the GTK 4.16 CSS variables, the target remaining Ubuntu 24.04 (GTK 4.14,
-  libadwaita 1.5);
-- **nothing that costs much in software rendering**. The GUI forces
-  `GSK_RENDERER=cairo` (cf. `gui/launch.py`), so short and few shadows, no blur
-  computed at display;
-- **the keyboard focus stays visible everywhere**. A skin that erases it makes the
-  application unusable without a mouse.
-
-`theme.parse_errors()` reloads the sheet in a throwaway provider and returns the
-syntax errors encountered: GTK, for its part, silently ignores a faulty
-declaration, and a misspelled property was only visible to the eye on the screen
-we had not reopened. A smoke-suite test requires it empty, and `install_theme()`
-logs what it finds.
-
-`theme.texture(name)` decodes an artwork **once for the whole application**
-(`lru_cache`). Each page placed on the artwork previously loaded its own copy —
-three decodings of the same JPEG and three textures of several MB, re-instantiated
-on every navigation.
-
-The artworks are generated deterministically by `scripts/generate_background.py`
-(numpy + Pillow, fixed seed, never imported by the package), from the
-`scripts/artwork/` package: `noise` (fBm, warped fBm, halos), `silhouettes` (the
-visual vocabulary of the Zone — Duga antenna, reactor chimney, power lines, dead
-trees, grass — traced by supersampling then reduced in BOX, a kernel with negative
-lobes bordering the silhouettes with a light outline), `scene` (the composition
-in successive planes, atmospheric perspective included) and `grade` (bloom,
-bicolor shift, chromatic aberration, vignette, grain). Two files come out of it:
-
-- `assets/background.jpg` — the home, where the artwork is the subject;
-- `assets/background-blur.jpg` — the content pages (progress, diagnostics), where
-  it is only an ambiance behind text. Blurred and darkened **at generation** and
-  at half resolution: readability no longer depends on a CSS veil, and there are
-  four times fewer pixels to scale on every redraw.
-
-`scripts/generate_social_preview.py` reuses the same `render_zone()`: the repo
-card and the launcher window show the same landscape.
-
-### Documentation screenshots
-
-`scripts/capture_screenshots.py` regenerates `docs/screenshots/`. It redirects
-the XDG variables to a temporary folder and builds a demonstration installation
-(`/home/stalker/Games/GAMMA`): no screenshot publishes a real path. Each screen
-is built for real, then rendered **off-screen** (`Gtk.WidgetPaintable` +
-`Gsk.CairoRenderer`), without a system capture tool — the result is therefore the
-same under KDE, GNOME or on a CI runner. The window must still be presented for
-the duration of the rendering: GTK allocates and draws nothing until a widget is
-mapped.
-
+- **`navigation.py`**: the `Screen` enum, `screen_info()`, `nav_dots()`,
+  `status_pill()` (see "The shell").
+- **`tones.py`**: the `Tone` vocabulary (OK/WARN/ERROR/MUTED/NONE). Pure modules
+  return a `Tone`; views map it to a CSS class (`tone-ok`, …). A colour never
+  appears in Python.
+- **`phases.py`**: immutable timeline of install/update steps. Each `Reporter`
+  event (`step`/`skip` indexed "n/total", `progress`, `error`, `success`)
+  produces a **new** `Timeline`; the progress view only redraws it (states done
+  / already done / in progress with engine detail / failure) and draws from it
+  a **real fraction** — no more pulsating bar during an installation.
+- **`space.py`**: free space on the volume of the target (`shutil.disk_usage`
+  on the first existing ancestor), verdict OK / tight / insufficient / unknown.
+  The install view blocks under `MINIMUM_FREE_BYTES` (160 GiB) and warns under
+  `RECOMMENDED_FREE_BYTES` (250 GiB, upstream recommendation) — both thresholds
+  come from `sizing.py` (see "Disk sizing" below), no local constant.
+- **`summary.py`**: compresses the `EnvironmentReport` (7 prerequisites) into
+  the chip "System ready / N missing prerequisites" for the header pill — the
+  collection runs in a thread at startup and on every return from a task.
+- **`stats.py`**: the figures on the PLAY view — mods **active / installed**
+  ("579 / 728") and launcher version. The denominator comes from a single
+  `scandir` on `<root>/gamma/mods` (no recursive descent: MO2 puts a folder per
+  mod flat), the numerator from the `modlist.txt` of the `G.A.M.M.A` profile —
+  this is the number Mod Organizer itself shows. The separators are excluded
+  from both: they are real folders, but never active mods, and at the
+  denominator they would make the fraction unreachable.
+- **`format.py`**: parsing of "n/total" indices, sizes (`Gio`), durations, and
+  the `UNKNOWN` constant ("—"): "I don't know" must have *one* single
+  appearance throughout the interface, and never be written "0".
+- **`play_session.py`**: the PLAY session state machine (see above).
+- **`crash.py`**, **`diagnostic.py`**, **`mods_check.py`**, **`backups_view.py`**,
+  **`settings_view.py`**, **`update_view.py`**, **`install_view.py`**: the
+  decisions of their homonymous view (rows, states, texts, plans), each with
+  its `tests/test_gui_<module>.py`.
 - **`viewmodel.py`**: `InstallStatus` (NOT_INSTALLED/INSTALLED) reads only
-  `state.py` (local TOML, quasi-instant) — **not**
-  `doctor.build_full_report`, which launches several subprocesses
-  (`which`/`ldconfig`/`vulkaninfo`…) and would refresh the status of the main
-  window by freezing the UI for the duration of these calls. The Diagnostic view,
-  for its part, calls `build_full_report` in a dedicated thread.
-- **`worker.BackgroundTask`**: launches `func(events, cancel_event) -> int`
+  `state.py` (local TOML, quasi-instant) — **not** `doctor.build_full_report`,
+  which launches several subprocesses (`which`/`ldconfig`/`vulkaninfo`…) and
+  would refresh the window by freezing the UI for the duration of these calls.
+- **`worker.py`**: `BackgroundTask` launches `func(events, cancel_event) -> int`
   in a daemon thread; publishes `ReporterEvent`/`DoneEvent`/`FailedEvent` on a
-  `queue.Queue`. The GTK side (`ProgressPage`) drains it via
-  `GLib.timeout_add` (poll, 80 ms) — this is the only point of contact with the
-  GTK loop, everything else in `worker.py` is pure `threading`/`queue`.
-  The drainage is integral (taking an event out of the queue costs nothing), but
-  the **rendering** is capped at `_POLL_EVENT_BUDGET` events per tick:
-  gamma-launcher comes out in bursts of hundreds of lines, and rendering them all
-  in a single loop turn froze the window (138 ms measured on a burst of 5000
-  lines, 24 ms with the budget) — yet “Annuler” is the only control on this
+  `queue.Queue`. The GTK side (`gui/windows/task_panel.py`, shared by the
+  install view and the legacy progress page) drains it via `GLib.timeout_add`
+  (poll, 80 ms) — this is the only point of contact with the GTK loop,
+  everything else in `worker.py` is pure `threading`/`queue`. The drainage is
+  integral (taking an event out of the queue costs nothing), but the
+  **rendering** is capped at `_POLL_EVENT_BUDGET` (200) events per tick:
+  gamma-launcher comes out in bursts of hundreds of lines, and rendering them
+  all in a single loop turn froze the window (138 ms measured on a burst of
+  5000 lines, 24 ms with the budget) — yet "Cancel" is the only control on this
   screen. The delay is picked up on subsequent ticks; a task end seen behind a
-  burst is handled in the very tick it arrives, without waiting for the delay to
-  display. The console is bounded to `_LOG_MAX_LINES` (the buffer would otherwise
-  reach hundreds of thousands of lines on a complete install): the truncation
-  concerns **only** the display, the complete log staying written to disk by
-  `QueueReporter`.
+  burst is handled in the very tick it arrives, without waiting for the delay
+  to display. The console is bounded to `_LOG_MAX_LINES` (5000; the buffer
+  would otherwise reach hundreds of thousands of lines on a complete install):
+  the truncation concerns **only** the display, the complete log staying written
+  to disk by `QueueReporter`.
 - **`prefs.py`**: GUI preferences (installation path, Proton-GE version,
-  creation of the shortcut) in TOML under
-  `~/.config/stalker-gamma-linux/gui-prefs.toml` (reuses
-  `state.config_dir()` — same XDG root as `install-state.toml`, separate file).
-  “Version Proton-GE” needed a small shared addition (not GUI-only):
+  creation of the shortcut, performance toggles) in TOML under
+  `~/.config/stalker-gamma-linux/gui-prefs.toml` (reuses `state.config_dir()` —
+  same XDG root as `install-state.toml`, separate file). "Version Proton-GE"
+  needed a small shared addition (not GUI-only):
   `proton.ensure_proton(..., release=...)` /
   `provision.ensure_prefix(..., proton_release=...)` /
   `orchestrator.run_install(..., proton_release=...)`, empty = unchanged default
   behavior (latest GE release, decision T04).
+- **`jobs.py`**: the long tasks (install, update, verify, backup, restore, play,
+  MO2) described outside GTK — title, function to launch in the thread,
+  cancellability, step labels. Each `run` calls exactly the function that the
+  corresponding CLI command calls; the point of the module is that these
+  connections are verifiable without displaying a window.
 
-### “Update available”: no detection, explicit action
+`gui/windows/startup_probe.py` runs the environment, space, mods, update and
+prefix checks in ONE pass off the GTK thread at startup; the result comes back
+on the GTK thread (GLib idle), and a generation counter discards stale probes.
 
-The T08 prompt asked for a status “not installed / installed / update
-available”. Verified in `gamma-launcher` (v3.1, `commands/install.py`): there is
-**no cheap way** to know if an update is available without launching the download
-itself — the revision comparison (`crev == g.downloader.revision`) is done
-*after* downloading the GitHub archive. Building a detection (e.g. calling an
-external API) without a real mechanism behind it would have been business logic
-invented in the GUI, contrary to the principle of the prompt. The status is
-therefore binary (`InstallStatus`), and “Update” is exposed as an
-explicit action of the menu (always visible, enabled only if installed) rather
-than as a third auto-detected state — exactly what the CLI already does with its
-separate `install`/`update` commands.
+### Visual identity: `gui/theme/`, artwork and CRT
+
+The visual identity lives in `gui/theme/` — no view does inline CSS: they lay
+down classes (`nav-link`, `status-pill`, `card`, `console`, `crt`…) and
+`theme/style.css` decides their rendering. The rules that structure the file:
+
+- **the CSS is a CSS file**, not a Python string. A several-hundred-line sheet
+  in a f-string forces doubling every brace and forbids any normal re-reading.
+  It is declared in `package-data` — same for `scanlines.png` (see below):
+  without this line, a `pip` installation would ship a GUI without style;
+- **one definition per color**, in `@define-color` at the head of the file —
+  and not the GTK 4.16 CSS variables, the target remaining Ubuntu 24.04 (GTK
+  4.14, libadwaita 1.5);
+- **nothing that costs much in software rendering**. The GUI forces
+  `GSK_RENDERER=cairo` (cf. `gui/launch.py`), so short and few shadows, no
+  blur computed at display;
+- **the keyboard focus stays visible everywhere**. A skin that erases it makes
+  the application unusable without a mouse.
+
+The stylesheet is loaded **from its file path** (`load_from_path`, not a
+string) so relative `url(...)` resolve next to `style.css` — that is how the
+CRT tile is found. `theme.parse_errors()` reloads the sheet in a throwaway
+provider (with the `parsing-error` signal connected **before** loading) and
+returns the syntax errors encountered: GTK, for its part, silently ignores a
+faulty declaration, and a misspelled property was only visible to the eye on
+the screen we had not reopened. A smoke-suite test requires it empty, and
+`install_theme()` logs what it finds (and forces `Adw.ColorScheme.FORCE_DARK`).
+
+**Artwork.** `theme.texture(name)` decodes an artwork **once for the whole
+application** (`lru_cache`, maxsize 8) and returns `None` on an incomplete
+package (logged warning; views fall back to a plain background). The two
+backgrounds are CSS `background-image` on boxes stacked in the shell's
+background stack, **crossfaded in 500 ms** when the screen changes:
+`background.jpg` (sharp) on PLAY, where the artwork is the subject;
+`background-blur.jpg` elsewhere, blurred and darkened **at generation** and at
+half resolution: readability no longer depends on a CSS veil, and there are
+four times fewer pixels to scale on every redraw. The veils themselves are CSS
+gradients (`.veil-home`, `.veil-content` — a flat 84% veil over the
+pre-blurred artwork) on boxes stacked in the same overlay.
+
+The artworks are generated deterministically by `scripts/generate_background.py`
+(numpy + Pillow, fixed seed, never imported by the package), from the
+`scripts/artwork/` package: `noise` (fBm, warped fBm, halos), `silhouettes`
+(the visual vocabulary of the Zone — Duga antenna, reactor chimney, power
+lines, dead trees, grass — traced by supersampling then reduced in BOX, a
+kernel with negative lobes bordering the silhouettes with a light outline),
+`scene` (the composition in successive planes, atmospheric perspective
+included) and `grade` (bloom, bicolor shift, chromatic aberration, vignette,
+grain). `scripts/generate_social_preview.py` reuses the same `render_zone()`:
+the repo card and the launcher window show the same landscape.
+
+**CRT.** The overlay on top of everything (`.crt`, never a target, never
+focused) draws two things, both pure CSS: a 1×3 px RGBA tile (`scanlines.png`,
+row 0 at ~16% black, rows 1-2 transparent — one line every 3 px, the
+prototype's trick) repeated by `background-image`, and a `radial-gradient`
+vignette using `zone_void` so the darkening matches the window background.
+Zero cost per frame: one tiled texture, nothing drawn per widget — the point
+under `GSK_RENDERER=cairo`.
+
+**Fonts are not shipped.** Three fallback stacks, each ending in a system
+family: display `"Oswald", "Noto Sans Display Condensed", "Noto Sans",
+sans-serif`; body `"IBM Plex Sans", "Noto Sans", sans-serif` (the window
+default); mono `"IBM Plex Mono", "Noto Sans Mono", monospace`. Two reasons:
+Pango 1.52 on Ubuntu 24.04 cannot register an application font file, and GTK
+CSS has no variables — every `font-family` rule writes its stack literally. A
+machine with the fonts gets the design; a machine without them gets the same
+layout in Noto.
+
+### Update detection: read-only, from `raw.githubusercontent.com`
+
+T08 originally decided there was **no cheap way** to know if an update is
+available: in `gamma-launcher` the revision comparison happens *after*
+downloading the GitHub archive, so "Update" was an explicit action, never an
+auto-detected state. T23 reversed this with a read-only check (`updates.py`),
+because the menu's "Check for updates" used to launch `run_update` — a full
+re-install, which overwrites `profiles`, `G.A.M.M.A` and `modlist.txt` with the
+upstream list and loses the user's mod order (observed for real: 757 custom
+lines against 752 upstream).
+
+The basis: Grokitach publishes `G.A.M.M.A_definition_version.txt` at the root
+of his repository — his modpack definition number, the authoritative signal,
+compared first — plus `modlist.txt` and `modpack_maker_list.txt`, which cover a
+definition modified without the number being incremented. Three files, a few
+tens of KiB, all fetched from `raw.githubusercontent.com` — **never** the GitHub
+API (60 requests/h unauthenticated: repeated "Check" clicks would become false
+"indeterminate"). The check runs once in the startup probe thread (no write,
+`UNKNOWN` without network when the modpack is not installed), and its result
+shows on PLAY and UPDATE and as the UPDATE nav dot.
+
+Not detected: a mod archive updated on ModDB without Grokitach touching the
+definitions — it appears only at a real update. And without a local copy (a
+manual install), the answer is "indeterminate" rather than invented.
 
 ### Cancellation
 
-`ProgressPage` passes a fresh `threading.Event` per task to `BackgroundTask`; the
-“Annuler” button raises it. Propagated to `orchestrator.run_install`/
-`run_update` (see above), it cleanly interrupts the running subprocess — never a
-`kill -9` of the GUI process itself. `mo2.session.run_mo2`/`run_play` do not
-accept `cancel_event` (scope deliberately limited: these are short launches, not
-downloads of several GB); the Annuler button of `ProgressPage` is therefore
-hidden for these two tasks (`cancellable=False`).
+Each task gets a fresh `threading.Event`; the "Cancel" button raises it.
+Propagated to `orchestrator.run_install`/`run_update` (see above), it cleanly
+interrupts the running subprocess — never a `kill -9` of the GUI process
+itself. `mo2.session.run_mo2`/`run_play` do not accept `cancel_event` (scope
+deliberately limited: these are short launches, not downloads of several GB);
+their Cancel button is hidden (`cancellable=False`).
 
-### Steam Deck adaptive (1280×800)
+Who owns the window differs per task, deliberately: the **install** runs inside
+the INSTALL view — navigation stays allowed while it runs (the task is the
+view's own; its nav dot pulses instead); only the **legacy MO2 progress page**
+owns the window, via the hidden task page, and navigation is refused with a
+toast until it finishes. On exit 0 or cancelled the window returns to PLAY; on
+failure the task page stays so the user can read the error banner.
 
-Default window 820×620 (comfortable in 1280×800, including in borderless window of
-Gaming Mode); main buttons sized for touch (`_BUTTON_HEIGHT = 56`, HIG
+### Window size and Steam Deck (1280×800)
+
+Default window 1060×720 (minimum 760×560 — comfortable in 1280×800, including
+in borderless window of Gaming Mode); main buttons sized for touch (HIG
 recommendation ≥ 44 px); keyboard/gamepad navigation free via the standard GTK4
-focus (`set_default_widget` + initial focus on the context button, Steam Input
-maps the D-Pad/A onto the arrows/Enter without specific code); native
-touch-gesture back via `Adw.NavigationView`. No `Adw.Breakpoint`: 1280×800 is a
-wide landscape, not a narrow collapse case — adding one would have been complexity
-without a real identified need.
+focus (Steam Input maps the D-Pad/A onto the arrows/Enter without specific
+code). No `Adw.Breakpoint`: 1280×800 is a wide landscape, not a narrow collapse
+case — adding one would have been complexity without a real identified need.
 
 ### Application identifier
 
@@ -896,18 +1070,37 @@ account). Same logic repeated here: `org.stalkergammalinux.Gui` rather than
 **not** auto-installed by `pip install`, unlike the dynamic shortcut of T06
 (`stalker-gamma-linux shortcut`, which points to `play`, not to the GUI).
 
+### Documentation screenshots
+
+`scripts/capture_screenshots.py` regenerates the screenshots. It redirects the
+XDG variables to a temporary folder and builds a demonstration installation
+(`/home/stalker/Games/GAMMA`): no screenshot publishes a real path. Each screen
+is built for real, then rendered **off-screen** (`Gtk.WidgetPaintable` +
+`Gsk.CairoRenderer`), without a system capture tool — the result is therefore
+the same under KDE, GNOME or on a CI runner. The window must still be presented
+for the duration of the rendering: GTK allocates and draws nothing until a
+widget is mapped.
+
+Two capture sets, selected by `--language`: the default `fr` writes the nine
+historic French-named captures (both install states included); `en` writes one
+capture per view, named after the screen (`play.png`, `install.png`,
+`diagnostic.png`, `mods.png`, `backups.png`, `crash-report.png`, `update.png`,
+`settings.png`) — which is what `docs/screenshots/` holds, and what the README
+references (`play.png` as the hero, `install.png` in the GUI section).
+
 ### Development environment: `--system-site-packages`
 
 PyGObject has no manylinux wheel (extension linked to the system GLib/
 GObject-introspection); `pip install pygobject` fails without
-`cairo-devel`/`gobject-introspection-devel` (observed for real). The dev venv is
-therefore created with `python3 -m venv --system-site-packages .venv` to see the
-system PyGObject (already installed, GTK4 4.22 + libadwaita 1.9 validated for
-real); `PyGObject-stubs` is added to the `dev` extra so that `mypy --strict`
+`cairo-devel`/`gobject-introspection-devel` (observed for real). The dev venv
+is therefore created with `python3 -m venv --system-site-packages .venv` to see
+the system PyGObject (already installed, GTK4 4.22 + libadwaita 1.9 validated
+for real); `PyGObject-stubs` is added to the `dev` extra so that `mypy --strict`
 types the `gi.repository.*` calls. The CLI never needs this group (`gui` in a
 separate extra) — `stalker-gamma-linux-gui` (`gui/launch.py`) checks
 GTK4/libadwaita before any `import gi` and shows an actionable message (per
-distribution) if absent, instead of a raw `ModuleNotFoundError`.
+distribution) if absent, instead of a raw `ModuleNotFoundError`. The code
+targets GTK 4.14 / libadwaita 1.5 (Ubuntu 24.04), never newer-only APIs.
 
 ## Integrity of installed mods (T12)
 

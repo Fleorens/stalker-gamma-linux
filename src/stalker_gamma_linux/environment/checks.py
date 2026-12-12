@@ -16,7 +16,7 @@ from stalker_gamma_linux.environment import (
 )
 from stalker_gamma_linux.environment.commands import INSTALL_COMMANDS
 from stalker_gamma_linux.environment.distro import DistroFamily
-from stalker_gamma_linux.environment.models import Requirement, Status
+from stalker_gamma_linux.environment.models import DISK_SPACE_KEY, Requirement, Status
 from stalker_gamma_linux.i18n import _
 
 # ⚠ À VALIDER : seuil indicatif (support Flatpak/shortcuts non-Steam robuste).
@@ -524,10 +524,13 @@ def check_disk_space(target: Path) -> Requirement:
         cache=sizing.CACHE_GIB,
     )
     if free_gib >= sizing.MINIMUM_FREE_GIB:
-        return Requirement(name=_("Disk space"), status=Status.OK, detail=detail)
+        return Requirement(
+            name=_("Disk space"), status=Status.OK, detail=detail, key=DISK_SPACE_KEY
+        )
     return Requirement(
         name=_("Disk space"),
         status=Status.MISSING,
         detail=detail,
         install_hint=_("Free up space or choose another target (--target)"),
+        key=DISK_SPACE_KEY,
     )

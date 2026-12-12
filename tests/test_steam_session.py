@@ -138,3 +138,33 @@ def test_output_est_bien_le_puits_utilise(monkeypatch: pytest.MonkeyPatch) -> No
     session.run_steam_shortcut(TARGET)
 
     assert seen and "No Steam account" in seen[0]
+
+
+def test_on_error_sink_replaces_the_terminal_for_the_no_account_refusal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The GUI passes its own sink (a toast): the message goes there, nothing prints."""
+    _with_accounts(monkeypatch, ())
+    errors: list[str] = []
+
+    code = session.run_steam_shortcut(TARGET, on_error=errors.append)
+
+    assert code == 1
+    assert errors and "No Steam account" in errors[0]
+    assert capsys.readouterr().out == ""
+
+
+def test_on_error_sink_receives_the_running_steam_refusal(
+    account: paths.SteamAccount, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _with_accounts(monkeypatch, (account,))
+    monkeypatch.setattr(
+        running, "steam_process", lambda: running.SteamProcess(pid=42, name="steam")
+    )
+    errors: list[str] = []
+
+    code = session.run_steam_shortcut(TARGET, on_error=errors.append)
+
+    assert code == 1
+    assert errors and "Quit Steam" in errors[0]
+    assert not account.shortcuts_file.exists()

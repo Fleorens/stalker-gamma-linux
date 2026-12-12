@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 16:25+0100\n"
+"POT-Creation-Date: 2026-12-12 12:20+0100\n"
 "PO-Revision-Date: 2026-07-26 10:23+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1649,6 +1649,162 @@ msgstr "Tous les prérequis sont satisfaits."
 msgid "Missing prerequisites."
 msgstr "Prérequis manquants."
 
+msgid "Yours"
+msgstr "Toi"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+#, python-brace-format
+msgid "Replaces {sets}. Your current state is saved first."
+msgstr "Remplace {sets}. Ton état actuel est sauvegardé d'abord."
+
+msgid "Close the game first: it is using the prefix."
+msgstr "Ferme d'abord le jeu : il utilise le préfixe."
+
+#, python-brace-format
+msgid "Backup written to {path}"
+msgstr "Sauvegarde écrite dans {path}"
+
+msgid "Launch failure"
+msgstr "Échec du lancement"
+
+msgid "Out of memory"
+msgstr "Mémoire insuffisante"
+
+msgid "Engine crash"
+msgstr "Crash du moteur"
+
+msgid "USVFS died"
+msgstr "USVFS inactif"
+
+msgid "Clean exit"
+msgstr "Exit propre"
+
+msgid "Cannot conclude"
+msgstr "Indéterminé"
+
+msgid "(loose files under mods/)"
+msgstr "(fichiers isolés sous mods/)"
+
+#, python-brace-format
+msgid "      {path}  (named as: {reference})"
+msgstr "      {path}  (nommé : {reference})"
+
+msgid "Suspects, not a verdict. Disable #1 first in Mod Organizer 2."
+msgstr ""
+"Des suspects, pas un verdict. Désactive le n°1 en premier dans Mod "
+"Organizer 2."
+
+msgid ""
+"No mod could be named: the trace does not mention a file that any "
+"installed mod provides."
+msgstr ""
+"Aucun mod n'a pu être nommé : la trace ne mentionne aucun fichier fourni "
+"par un mod installé."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Absent"
+msgstr "Manquant"
+
+msgid "Outdated"
+msgstr "Obsolète"
+
+msgid "Not available here"
+msgstr "Indisponible ici"
+
+msgid "Not installed"
+msgstr "Non installé"
+
+msgid "Not enough space"
+msgstr "Espace insuffisant"
+
+msgid "FEDORA"
+msgstr "FEDORA"
+
+msgid "ARCH"
+msgstr "ARCH"
+
+msgid "DEBIAN"
+msgstr "DEBIAN"
+
+msgid "UBUNTU"
+msgstr "UBUNTU"
+
+msgid "All prerequisites satisfied."
+msgstr "Tous les prérequis sont satisfaits."
+
+#, python-brace-format
+msgid "{count} thing to fix. The game can still run."
+msgid_plural "{count} things to fix. The game can still run."
+msgstr[0] "{count} chose à corriger. Le jeu peut quand même tourner."
+msgstr[1] "{count} choses à corriger. Le jeu peut quand même tourner."
+
+msgid "NOT ENOUGH SPACE"
+msgstr "ESPACE INSUFFISANT"
+
+msgid "RESUME INSTALL"
+msgstr "REPRENDRE L'INSTALLATION"
+
+msgid "START INSTALL"
+msgstr "LANCER L'INSTALLATION"
+
+msgid "enough"
+msgstr "suffisant"
+
+msgid "tight"
+msgstr "serré"
+
+msgid "not enough"
+msgstr "insuffisant"
+
+msgid "unknown"
+msgstr "inconnu"
+
+#, python-brace-format
+msgid "{size} · {verdict}"
+msgstr "{size} · {verdict}"
+
+msgid "Prerequisites check"
+msgstr "Vérification des prérequis"
+
+#, python-brace-format
+msgid "Anomaly and the GAMMA modpack (~{gib} GiB)"
+msgstr "Anomaly et le modpack GAMMA (~{gib} Gio)"
+
+msgid "Proton prefix and Mod Organizer 2"
+msgstr "Préfixe Proton et Mod Organizer 2"
+
+msgid "Shortcut, optionally in Steam"
+msgstr "Raccourci, éventuellement dans Steam"
+
+msgid "Point to the folder"
+msgstr "Pointer vers le dossier"
+
+msgid "Anomaly and MO2 adopted in place, nothing copied"
+msgstr "Anomaly et MO2 adoptés sur place, rien n'est copié"
+
+msgid "Only the missing steps run"
+msgstr "Seules les étapes manquantes sont exécutées"
+
+#, python-brace-format
+msgid "Interrupted at step {step}. Completed steps will be skipped."
+msgstr "Interrompu à l'étape {step}. Les étapes terminées seront ignorées."
+
+#, python-brace-format
+msgid "{minimum} minimum · {recommended} recommended"
+msgstr "{minimum} minimum · {recommended} recommandé"
+
+#, python-brace-format
+msgid "Elapsed {elapsed} · about {remaining} left"
+msgstr "Écoulé {elapsed} · il reste environ {remaining}"
+
+#, python-brace-format
+msgid "Elapsed {elapsed}"
+msgstr "Écoulé {elapsed}"
+
 msgid "Update"
 msgstr "Mettre à jour"
 
@@ -1670,6 +1826,184 @@ msgstr "Lancer le jeu"
 msgid "Opening Mod Organizer 2"
 msgstr "Ouvrir Mod Organizer 2"
 
+msgid "Files checked"
+msgstr "Fichiers vérifiés"
+
+msgid "Modified"
+msgstr "Modifiés"
+
+msgid "Missing"
+msgstr "Disparus"
+
+msgid "Added by you"
+msgstr "Ajoutés par toi"
+
+msgid "Added"
+msgstr "Ajouté"
+
+#, python-brace-format
+msgid "Repair {count} mod"
+msgid_plural "Repair {count} mods"
+msgstr[0] "Réparer {count} mod"
+msgstr[1] "Réparer {count} mods"
+
+#, python-brace-format
+msgid "{count} modpack mod can be repaired. Files you added are left alone."
+msgid_plural "{count} modpack mods can be repaired. Files you added are left alone."
+msgstr[0] ""
+"{count} mod du modpack peut être réparé. Tes fichiers ajoutés sont "
+"conservés."
+msgstr[1] ""
+"{count} mods du modpack peuvent être réparés. Tes fichiers ajoutés sont "
+"conservés."
+
+#, python-brace-format
+msgid ""
+"The {count} damaged modpack mod will be re-downloaded and reinstalled. "
+"Your own files stay."
+msgid_plural ""
+"The {count} damaged modpack mods will be re-downloaded and reinstalled. "
+"Your own files stay."
+msgstr[0] ""
+"Le {count} mod du modpack abîmé sera retéléchargé et réinstallé. Tes "
+"fichiers personnels restent."
+msgstr[1] ""
+"Les {count} mods du modpack abîmés seront retéléchargés et réinstallés. "
+"Tes fichiers personnels restent."
+
+msgid "Repairing…"
+msgstr "Réparation…"
+
+msgid "Repaired. New reference recorded."
+msgstr "Réparé. Nouvelle référence enregistrée."
+
+msgid "PLAY"
+msgstr "JOUER"
+
+msgid "INSTALL"
+msgstr "INSTALLER"
+
+msgid ""
+"Anomaly, the GAMMA modpack, a Proton prefix and Mod Organizer 2. "
+"Resumable."
+msgstr ""
+"Anomaly, le modpack GAMMA, un préfixe Proton et Mod Organizer 2. "
+"Reprenable."
+
+msgid "DIAGNOSTIC"
+msgstr "DIAGNOSTIC"
+
+msgid "MODS"
+msgstr "MODS"
+
+msgid "Compares the files on disk to their reference fingerprint."
+msgstr "Compare les fichiers du disque à leur empreinte de référence."
+
+msgid "BACKUPS"
+msgstr "SAUVEGARDES"
+
+msgid "Profiles, saved games and overwrite. Your own backups are never rotated."
+msgstr ""
+"Profils, parties sauvegardées et overwrite. Tes sauvegardes perso ne sont"
+" jamais effacées automatiquement."
+
+msgid "CRASH REPORT"
+msgstr "RAPPORT DE CRASH"
+
+msgid "How the last session ended, read from the engine log."
+msgstr "Comment s'est terminée la dernière session, d'après le journal du moteur."
+
+msgid "UPDATE"
+msgstr "MISE À JOUR"
+
+msgid "SETTINGS"
+msgstr "RÉGLAGES"
+
+msgid "Applied on the next launch."
+msgstr "Appliqué au prochain lancement."
+
+msgid "Ready"
+msgstr "Prêt"
+
+#, python-brace-format
+msgid "{count} to fix"
+msgstr "{count} à corriger"
+
+msgid "STARTING…"
+msgstr "DÉMARRAGE…"
+
+#, python-brace-format
+msgid "IN THE ZONE · {timer}"
+msgstr "EN JEU · {timer}"
+
+msgid "PLAY GAMMA"
+msgstr "JOUER À GAMMA"
+
+msgid "Proton"
+msgstr "Proton"
+
+msgid "Mod Organizer 2"
+msgstr "Mod Organizer 2"
+
+msgid "Anomaly"
+msgstr "Anomaly"
+
+msgid "No modpack deployed yet"
+msgstr "Aucun modpack déployé pour l'instant"
+
+#, python-brace-format
+msgid "{count} mods deployed through Mod Organizer 2"
+msgstr "{count} mods déployés via Mod Organizer 2"
+
+msgid "Free space unknown"
+msgstr "Espace libre inconnu"
+
+msgid "Checking for updates…"
+msgstr "Vérification des mises à jour…"
+
+msgid "Modpack update available"
+msgstr "Mise à jour du modpack disponible"
+
+msgid "Modpack up to date"
+msgstr "Modpack à jour"
+
+msgid "Modpack update status unknown"
+msgstr "Statut de mise à jour du modpack inconnu"
+
+msgid "Shared Proton prefix ready"
+msgstr "Préfixe Proton partagé prêt"
+
+msgid "Proton prefix not created yet"
+msgstr "Préfixe Proton pas encore créé"
+
+msgid "GameMode"
+msgstr "GameMode"
+
+msgid "Requests performance mode while you play."
+msgstr "Demande le mode performance pendant que tu joues."
+
+msgid "MangoHud"
+msgstr "MangoHud"
+
+msgid "FPS and frametime overlay."
+msgstr "Overlay FPS et frametime."
+
+msgid "vkBasalt"
+msgstr "vkBasalt"
+
+msgid "Sharpening and colour grading, ReShade-like."
+msgstr "Netteté et étalonnage, façon ReShade."
+
+msgid "Steam library"
+msgstr "Bibliothèque Steam"
+
+msgid "Launch from Gaming Mode on Steam Deck."
+msgstr "Lance depuis le Gaming Mode du Steam Deck."
+
+#, python-brace-format
+msgid "{description} Not installed yet."
+msgstr "{description} Pas encore installé."
+
 msgid "unknown free space"
 msgstr "espace libre inconnu"
 
@@ -1688,354 +2022,45 @@ msgstr "Prérequis manquant : {name}"
 msgid "{count} missing prerequisites"
 msgstr "{count} prérequis manquants"
 
+msgid "Update available"
+msgstr "Mise à jour disponible"
+
+msgid "Up to date"
+msgstr "À jour"
+
+msgid "UPDATING…"
+msgstr "MISE À JOUR…"
+
+msgid "UP TO DATE"
+msgstr "À JOUR"
+
+msgid "UPDATE NOW"
+msgstr "METTRE À JOUR"
+
+msgid "mod re-enabled or disabled the way you had them"
+msgid_plural "mods re-enabled or disabled the way you had them"
+msgstr[0] "mod réactivé ou désactivé comme tu l'avais"
+msgstr[1] "mods réactivés ou désactivés comme tu les avais"
+
+msgid "mod you added put back"
+msgid_plural "mods you added put back"
+msgstr[0] "mod que tu avais ajouté remis"
+msgstr[1] "mods que tu avais ajoutés remis"
+
+msgid "removed upstream, not restored"
+msgstr "retirés en amont, non restaurés"
+
 msgid "Play"
 msgstr "Jouer"
 
 msgid "Install"
 msgstr "Installer"
 
-msgid "Refresh"
-msgstr "Réactualiser"
-
-msgid "Save a diagnostic report to attach to an issue"
-msgstr "Enregistrer un rapport de diagnostic à joindre à une issue"
-
-msgid "Diagnostic"
-msgstr "Diagnostic"
-
-msgid "To unblock"
-msgstr "À faire pour débloquer"
-
-msgid "Install these prerequisites, then rerun the diagnostic."
-msgstr "Installe ces prérequis, puis relance le diagnostic."
-
-msgid "System packages"
-msgstr "Paquets système"
-
-msgid "Downloads the official zipapp (~420 KiB) into ~/.local/bin — no sudo"
-msgstr "Télécharge le zipapp officiel (~420 Kio) dans ~/.local/bin — sans sudo"
-
-msgid "Downloading umu-launcher…"
-msgstr "Téléchargement d'umu-launcher…"
-
-#, python-brace-format
-msgid "Failed: {error}"
-msgstr "Échec : {error}"
-
-#, python-brace-format
-msgid "umu-run installed ({target})"
-msgstr "umu-run installé ({target})"
-
-msgid ""
-"GAMMA install detected on disk (Anomaly + MO2) — playable even if the "
-"steps below aren't checked off."
-msgstr ""
-"Install GAMMA détectée sur le disque (Anomaly + MO2) — jouable même si "
-"les étapes ci-dessous ne sont pas cochées."
-
-msgid "Done"
-msgstr "Fait"
-
-msgid "outside the pipeline (install already present)"
-msgstr "hors pipeline (install déjà présente)"
-
-msgid "Not done yet"
-msgstr "Pas encore fait"
-
-msgid "Installed mods"
-msgstr "Mods installés"
-
-msgid ""
-"Compares the mod files on disk against a reference fingerprint. The first"
-" run records that reference; later runs report what changed since. Files "
-"you added yourself are never touched."
-msgstr ""
-"Compare les fichiers de mods du disque à une empreinte de référence. Le "
-"premier passage enregistre cette référence ; les suivants rapportent ce "
-"qui a changé depuis. Les fichiers que vous avez ajoutés ne sont jamais "
-"touchés."
-
-msgid "Check integrity"
-msgstr "Vérifier l'intégrité"
-
-msgid "Reads every mod file — several minutes on a full install"
-msgstr "Lit tous les fichiers de mods — plusieurs minutes sur une install complète"
-
-msgid "Repair"
-msgstr "Réparer"
-
-msgid "Check"
-msgstr "Vérifier"
-
-msgid "Backups"
-msgstr "Sauvegardes"
-
-msgid ""
-"Your MO2 profiles (mod list, load order), your saved games and the "
-"overwrite folder. One is written automatically before each update; the "
-"ones you create here are never rotated away."
-msgstr ""
-"Tes profils MO2 (liste de mods, ordre de chargement), tes sauvegardes de "
-"partie et le dossier overwrite. Il en est écrit une automatiquement avant"
-" chaque mise à jour ; celles que tu crées ici ne partent jamais à la "
-"rotation."
-
-msgid "Back up now"
-msgstr "Sauvegarder maintenant"
-
-msgid "Profiles, saved games and overwrite — kept until you delete it"
-msgstr ""
-"Profils, parties sauvegardées et overwrite — conservés jusqu'à ce que tu "
-"les supprimesProfils, sauvegardes de partie et overwrite — conservée "
-"jusqu'à ce que tu la supprimes"
-
-msgid "Back up"
-msgstr "Sauvegarder"
-
-msgid "size unknown (written before manifests)"
-msgstr "taille inconnue (écrite avant les manifestes)"
-
-msgid "Restore"
-msgstr "Restaurer"
-
-msgid "Restore this backup?"
-msgstr "Restaurer cette sauvegarde ?"
-
-#, python-brace-format
-msgid ""
-"{sets} will be replaced by what this backup holds. Your current state is "
-"backed up first, so this can be undone."
-msgstr ""
-"{sets} vont être remplacés par ce que contient cette sauvegarde. Ton état"
-" courant est sauvegardé d'abord : c'est réversible."
-
-msgid "Cancel"
-msgstr "Annuler"
-
-msgid ""
-"Removes the damaged mods that come from the modpack and reinstalls them —"
-" this re-downloads them and takes a while"
-msgstr ""
-"Retire les mods abîmés issus du modpack et les réinstalle — ils sont "
-"retéléchargés, et c'est long"
-
-msgid "Repair the damaged mods?"
-msgstr "Réparer les mods abîmés ?"
-
-msgid ""
-"The damaged mods that come from the modpack will be removed (folder + "
-"cached archive) and downloaded again. The engine then reinstalls the "
-"whole modpack over your mods folder, so other mods may be updated in "
-"passing. Nothing you added is deleted — neither your own mods, nor a file"
-" you dropped inside one."
-msgstr ""
-"Les mods abîmés issus du modpack seront retirés (dossier + archive en "
-"cache) puis retéléchargés. Le moteur réinstalle ensuite tout le modpack "
-"par-dessus votre dossier de mods, donc d'autres mods peuvent être mis à "
-"jour au passage. Rien de ce que vous avez ajouté n'est supprimé — ni vos "
-"propres mods, ni un fichier déposé dans l'un d'eux."
-
-msgid "Copy the command"
-msgstr "Copier la commande"
-
-msgid "Command copied to clipboard"
-msgstr "Commande copiée dans le presse-papiers"
-
-#, python-brace-format
-msgid "Could not write the report: {error}"
-msgstr "Impossible d'écrire le rapport : {error}"
-
-#, python-brace-format
-msgid "Report saved to {path}"
-msgstr "Rapport enregistré dans {path}"
-
-msgid "READY TO PLAY"
-msgstr "PRÊT À JOUER"
-
-msgid "INSTALLATION REQUIRED"
-msgstr "INSTALLATION REQUISE"
-
-msgid "Enough space"
-msgstr "Espace suffisant"
-
-msgid "Tight on space"
-msgstr "Espace juste"
-
-msgid "Not enough space"
-msgstr "Espace insuffisant"
-
-msgid "Unknown free space"
-msgstr "Espace libre inconnu"
-
-msgid "Install G.A.M.M.A."
-msgstr "Installer G.A.M.M.A."
-
-msgid ""
-"Anomaly, the full modpack, and Mod Organizer 2 will be\n"
-"downloaded and installed under the chosen directory."
-msgstr ""
-"Anomaly, le modpack complet et Mod Organizer 2 vont être\n"
-"téléchargés puis installés sous le répertoire choisi."
-
-msgid "Install directory"
-msgstr "Répertoire d'installation"
-
-msgid "Choose another directory"
-msgstr "Choisir un autre répertoire"
-
-msgid "Checking…"
-msgstr "Vérification…"
-
-msgid "Opens the diagnostic, with the command to run for your distribution"
-msgstr "Ouvre le diagnostic, avec la commande à lancer pour ta distribution"
-
-msgid "System prerequisites"
-msgstr "Prérequis système"
-
-msgid "« Play directly » menu entry"
-msgstr "Entrée de menu « jouer directement »"
-
-msgid "In addition to the launcher (already in your menu)"
-msgstr "En plus du launcher (déjà dans ton menu)"
-
-msgid "Add to the Steam library"
-msgstr "Ajouter à la bibliothèque Steam"
-
-msgid ""
-"Entry + artwork, for Gaming Mode and the Steam Deck. Steam must be closed"
-" when the install reaches that step"
-msgstr ""
-"Entrée + artwork, pour le mode Gaming et le Steam Deck. Steam doit être "
-"fermé quand l'installation arrive à cette étape"
-
-msgid "START INSTALLATION"
-msgstr "LANCER L'INSTALLATION"
-
-#, python-brace-format
-msgid ""
-"At least {minimum} free is required (recommended: {recommended}). Choose "
-"another disk."
-msgstr ""
-"Il faut au moins {minimum} libres (recommandé : {recommended}). Choisis "
-"un autre disque."
-
-#, python-brace-format
-msgid ""
-"It'll fit, but {recommended} free is recommended (archive cache + "
-"extracted mods)."
-msgstr ""
-"Ça passe, mais {recommended} libres sont recommandés (cache d'archives + "
-"mods extraits)."
-
-#, python-brace-format
-msgid ""
-"About {cache} GiB to download, {total} GiB for the full install. Can be "
-"interrupted at any time: the install resumes where it left off."
-msgstr ""
-"Téléchargement d'environ {cache} Gio, installation complète d'environ "
-"{total} Gio. Interruption possible à tout moment : l'installation reprend"
-" où elle s'était arrêtée."
-
-msgid "Install them before starting — the install cannot succeed without them."
-msgstr ""
-"Installe-les avant de démarrer — l'installation ne peut pas aboutir sans "
-"eux.Installe-les avant de démarrer — l'installation ne peut pas aboutir "
-"sans eux."
-
-msgid "All present"
-msgstr "Tous présents"
-
-msgid "Choose the install directory"
-msgstr "Choisir le répertoire d'installation"
-
-msgid "Unusable directory"
-msgstr "Répertoire inutilisable"
-
-msgid "OK"
-msgstr "OK"
-
 msgid "GAMMA Linux Launcher"
 msgstr "Lanceur GAMMA (Linux)"
 
-msgid "Check for updates…"
-msgstr "Vérifier les mises à jour…"
-
-msgid "Import an existing install…"
-msgstr "Importer une installation existante…"
-
-msgid "Preferences"
-msgstr "Préférences"
-
-msgid "Uninstall…"
-msgstr "Désinstaller…"
-
-msgid "About"
-msgstr "À propos"
-
-msgid "PLAY"
-msgstr "JOUER"
-
-msgid "Did the game crash?"
-msgstr "Le jeu a planté ?"
-
-msgid "INSTALL"
-msgstr "INSTALLER"
-
-msgid "Checking for updates…"
-msgstr "Vérification des mises à jour…"
-
-msgid "Check for updates"
-msgstr "Vérifier les mises à jour"
-
-msgid "Close"
-msgstr "Fermer"
-
-msgid "Update now"
-msgstr "Mettre à jour maintenant"
-
-msgid "Update the modpack?"
-msgstr "Mettre à jour le modpack ?"
-
-msgid ""
-"Only what changed upstream is re-downloaded. Your saves and your in-game "
-"settings are preserved.\n"
-"\n"
-"The update rewrites your MO2 mod list with the upstream one, then your "
-"own changes (enabled/disabled mods, load order, mods you added) are "
-"reapplied on top. Your profiles and saved games are backed up to "
-"<target>/backups/ before anything starts — restore them from the "
-"Diagnostic view if the result is not what you expected."
-msgstr ""
-"Seul ce qui a changé en amont est retéléchargé. Tes sauvegardes et tes "
-"réglages in-game sont préservés.\n"
-"\n"
-"La mise à jour réécrit ta liste de mods MO2 avec celle de l'amont, puis "
-"tes propres changements (mods activés/désactivés, ordre de chargement, "
-"mods que tu as ajoutés) sont réappliqués par-dessus. Tes profils et tes "
-"sauvegardes de partie sont mis à l'abri dans <cible>/backups/ avant que "
-"quoi que ce soit ne démarre — restaure-les depuis la vue Diagnostic si le"
-" résultat ne te convient pas."
-
-msgid "Choose the folder holding your GAMMA install"
-msgstr "Choisis le dossier qui contient ton installation GAMMA"
-
-msgid "Nothing to import"
-msgstr "Rien à importer"
-
-msgid "Import this install?"
-msgstr "Importer cette installation ?"
-
-msgid "Import"
-msgstr "Importer"
-
-msgid "Import failed"
-msgstr "L'import a échoué"
-
-msgid "Install adopted — press the main button to finish the setup."
-msgstr ""
-"Installation adoptée — appuie sur le bouton principal pour terminer la "
-"configuration.Installation adoptée — appuie sur le bouton principal pour "
-"terminer la mise en place."
+msgid "A task is running — wait for it to finish or cancel it."
+msgstr "Une tâche est en cours — attends sa fin ou annule-la."
 
 msgid "Community project, not affiliated with GSC Game World"
 msgstr "Projet communautaire, non affilié à GSC Game World"
@@ -2048,6 +2073,71 @@ msgstr ""
 "Installe et lance le modpack S.T.A.L.K.E.R. G.A.M.M.A. de Grokitach sous "
 "Linux : Anomaly, Mod Organizer 2 sous Proton, préfixe partagé et mises à "
 "jour incrémentales."
+
+msgid "Install adopted — press the main button to finish the setup."
+msgstr ""
+"Installation adoptée — appuie sur le bouton principal pour terminer la "
+"configuration.Installation adoptée — appuie sur le bouton principal pour "
+"terminer la mise en place."
+
+msgid "Done."
+msgstr "Terminé."
+
+msgid "Cancelled — resuming will continue where it left off."
+msgstr "Annulé — la reprise continuera où c'était arrêté."
+
+msgid "Failed — see the console and the log."
+msgstr "Échec — voir la console et le journal."
+
+msgid "Failed to launch the game."
+msgstr "Échec du lancement du jeu."
+
+msgid " — already done"
+msgstr " — déjà fait"
+
+msgid "Steps"
+msgstr "Étapes"
+
+msgid "Engine log"
+msgstr "Journal du moteur"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Preparing…"
+msgstr "Préparation…"
+
+msgid "Cancelling…"
+msgstr "Annulation en cours…"
+
+msgid "Cancelled — will resume where it left off."
+msgstr "Annulé — reprendra où c'était arrêté."
+
+msgid "Failed."
+msgstr "Échec."
+
+msgid "Click to open the diagnostic."
+msgstr "Clique pour ouvrir le diagnostic."
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Open page"
+msgstr "Ouvrir la page"
+
+msgid "Copied"
+msgstr "Copié"
+
+#, python-brace-format
+msgid "Unexpected error: {error}"
+msgstr "Erreur inattendue : {error}"
+
+msgid "Please attach a diagnostic report to your issue."
+msgstr "Enregistrer un rapport de diagnostic à joindre à une issue"
+
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Erreur : {message}"
 
 msgid "Remove GAMMA Linux Launcher?"
 msgstr "Retirer le Lanceur GAMMA (Linux) ?"
@@ -2063,171 +2153,206 @@ msgstr "Retirer"
 msgid "{count} item(s) removed. Close the window to finish."
 msgstr "{count} élément(s) retiré(s). Ferme la fenêtre pour terminer."
 
+msgid "BACK UP NOW"
+msgstr "SAUVEGARDER MAINTENANT"
+
+msgid "Restore"
+msgstr "Restaurer"
+
+msgid "Confirm restore"
+msgstr "Confirmer la restauration"
+
+msgid "Writing…"
+msgstr "Écriture…"
+
 msgid "Reading the last session…"
 msgstr "Lecture de la dernière session…"
 
-msgid "Last game session"
-msgstr "Dernière session de jeu"
+msgid "Could not read the last session."
+msgstr "Impossible de lire la dernière session."
 
-msgid "Done."
-msgstr "Terminé."
+msgid "COMMANDS FOR"
+msgstr "COMMANDES POUR"
 
-msgid "Cancelled — resuming will continue where it left off."
-msgstr "Annulé — la reprise continuera où c'était arrêté."
+msgid "Save a report for an issue"
+msgstr "Enregistrer un rapport pour une issue"
 
-msgid "Failed — see the console and the log."
-msgstr "Échec — voir la console et le journal."
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+msgid "Report saved to ~/{{name}}"
+msgstr "Rapport enregistré dans ~/{{name}}"
 
 #, python-brace-format
-msgid "{description} Not installed yet."
-msgstr "{description} Pas encore installé."
+msgid "Report saved to {path}"
+msgstr "Rapport enregistré dans {path}"
 
-msgid "Performance CPU governor and priorities while you play."
-msgstr "Gouverneur CPU performance et priorités pendant que tu joues."
+msgid "Could not write the report."
+msgstr "Impossible d'écrire le rapport."
 
-msgid "Performance"
-msgstr "Performances"
+msgid "Collecting…"
+msgstr "Collecte…"
+
+msgid "Downloads the official ~420 KiB release into ~/.local/bin. No sudo."
+msgstr "Télécharge la release officielle (~420 Kio) dans ~/.local/bin. Sans sudo."
+
+msgid "Installing…"
+msgstr "Installation…"
+
+#, python-brace-format
+msgid "Failed: {error}"
+msgstr "Échec : {error}"
+
+#, python-brace-format
+msgid "umu-run installed ({target})"
+msgstr "umu-run installé ({target})"
+
+msgid "Repair"
+msgstr "Réparer"
+
+msgid "Shader cache"
+msgstr "Cache de shaders"
+
+msgid "Purge"
+msgstr "Purger"
+
+msgid "Healthy"
+msgstr "En forme"
+
+msgid "Needs repair"
+msgstr "À réparer"
+
+msgid "Purging…"
+msgstr "Purge…"
+
+msgid "Prefix repaired."
+msgstr "Préfixe réparé."
+
+msgid "Shader cache purged."
+msgstr "Cache de shaders purgé."
+
+msgid "The prefix doctor failed."
+msgstr "Le docteur de préfixe a échoué."
+
+msgid "pending"
+msgstr "en attente"
+
+msgid "done"
+msgstr "fait"
+
+msgid "skipped"
+msgstr "ignoré"
+
+msgid "failed"
+msgstr "échec"
+
+msgid "RECOMMENDED"
+msgstr "RECOMMANDÉ"
+
+msgid "FRESH INSTALL"
+msgstr "NOUVELLE INSTALLATION"
+
+msgid "Install to"
+msgstr "Installer dans"
+
+msgid "Change…"
+msgstr "Changer…"
+
+msgid "ALREADY ON DISK"
+msgstr "DÉJÀ SUR LE DISQUE"
 
 msgid ""
-"Off by default, on purpose: these layers change how the game renders and "
-"performs, and « nothing enabled » must stay something you can say without"
-" checking. GameMode is the exception — it only raises system priorities "
-"while you play."
+"Nothing is copied: Anomaly and Mod Organizer 2 are linked where they "
+"already are, and only the missing steps run."
 msgstr ""
-"Désactivées par défaut, volontairement : ces couches changent le rendu et"
-" les performances, et « rien d'activé » doit rester quelque chose que tu "
-"peux dire sans aller vérifier. GameMode est l'exception — il ne fait que "
-"relever les priorités système pendant la partie."
+"Rien n'est copié : Anomaly et Mod Organizer 2 sont liés là où ils sont, "
+"et seules les étapes manquantes sont exécutées."
 
-msgid "GameMode while playing"
-msgstr "GameMode pendant la partie"
+msgid "CHOOSE FOLDER"
+msgstr "CHOISIR LE DOSSIER"
 
-msgid ""
-"« ReShade-like » preset: CAS sharpening plus a bit of colour grading — "
-"the Linux answer to the ReShade the install removes. The Home key toggles"
-" it in game."
+msgid "Unusable directory"
+msgstr "Répertoire inutilisable"
+
+msgid "Choose the install directory"
+msgstr "Choisir le répertoire d'installation"
+
+msgid "Choose the folder holding your GAMMA install"
+msgstr "Choisis le dossier qui contient ton installation GAMMA"
+
+msgid "Nothing to import"
+msgstr "Rien à importer"
+
+msgid "The folder holds neither Anomaly nor Mod Organizer 2."
+msgstr "Ce dossier ne contient ni Anomaly ni Mod Organizer 2."
+
+msgid "Import this install?"
+msgstr "Importer cette installation ?"
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "Import failed"
+msgstr "L'import a échoué"
+
+msgid "CANCEL"
+msgstr "ANNULER"
+
+msgid "Done. Ready to play."
+msgstr "Terminé. Prêt à jouer."
+
+msgid "CHECK"
+msgstr "VÉRIFIER"
+
+msgid "Full rehash (slower, catches bit rot)"
+msgstr "Rehash complet (plus lent, détecte la corruption)"
+
+msgid "CHECKING…"
+msgstr "VÉRIFICATION…"
+
+msgid "CHECK AGAIN"
+msgstr "VÉRIFIER À NOUVEAU"
+
+msgid "Confirm"
+msgstr "Confirmer"
+
+msgid "Last session crashed. See which mods to suspect →"
+msgstr "La dernière session a crashé. Vois les mods suspects →"
+
+msgid "MOD ORGANIZER 2"
+msgstr "MOD ORGANIZER 2"
+
+msgid "Menu entry that launches the game directly, without the launcher."
+msgstr "Entrée de menu qui lance le jeu directement, sans le launcher."
+
+msgid "Start Steam (or restart it) to see the change in your library."
 msgstr ""
-"Préset « ReShade-like » : netteté CAS et un peu d'étalonnage des couleurs"
-" — la réponse Linux au ReShade que l'installation retire. La touche Début"
-" le bascule en jeu."
+"Démarre Steam (ou redémarre-le) pour voir le changement dans ta "
+"bibliothèque."
 
-msgid "In-game overlay. Shift_R+F12 hides it without leaving the game."
-msgstr "Overlay en jeu. Maj droite+F12 le masque sans quitter la partie."
-
-msgid "Preset"
-msgstr "Préset"
-
-msgid "Light — FPS and frametime"
-msgstr "Léger — FPS et frametime"
-
-msgid "Full — CPU, GPU, VRAM, temperatures"
-msgstr "Complet — CPU, GPU, VRAM, températures"
+msgid "Install directory"
+msgstr "Répertoire d'installation"
 
 msgid "Choose…"
 msgstr "Choisir…"
 
-msgid ""
-"Proton-GE version to use for the shared prefix. Leave empty = latest "
-"published release (recommended)."
-msgstr ""
-"Version Proton-GE à utiliser pour le préfixe partagé. Laisser vide = "
-"dernière release publiée (recommandé)."
+msgid "Proton-GE version"
+msgstr "Version Proton-GE"
 
-msgid "Version (e.g. GE-Proton10-8)"
-msgstr "Version (ex. GE-Proton10-8)"
+msgid "Leave empty = latest published release (recommended)."
+msgstr "Laisser vide = dernière release publiée (recommandé)."
 
-msgid ""
-"Two different things: a menu entry that jumps straight into the game, and"
-" an entry in the Steam library itself."
-msgstr ""
-"Deux choses différentes : une entrée du menu qui saute droit dans le jeu,"
-" et une entrée dans la bibliothèque Steam elle-même."
+msgid "Uninstall…"
+msgstr "Désinstaller…"
 
-msgid "« Play directly » menu entry on install"
-msgstr "Entrée de menu « jouer directement » à l'installation"
+msgid "About"
+msgstr "À propos"
 
-msgid ""
-"In addition to the launcher (already in your menu): a desktop entry that "
-"skips the launcher and starts the game."
-msgstr ""
-"En plus du launcher (déjà dans ton menu) : une entrée bureau qui saute le"
-" launcher et démarre le jeu."
+msgid "Steam library update failed — see the log."
+msgstr "Mise à jour de la bibliothèque Steam échouée — voir le journal."
 
-msgid "Add GAMMA to the Steam library on install"
-msgstr "Ajouter GAMMA à la bibliothèque Steam à l'installation"
-
-msgid ""
-"Writes the entry and its artwork into Steam (Gaming Mode / Steam Deck "
-"included). Steam must be closed while it is written; `steam-shortcut "
-"--remove` undoes it."
-msgstr ""
-"Écrit l'entrée et son artwork dans Steam (mode Gaming / Steam Deck "
-"compris). Steam doit être fermé pendant l'écriture ; `steam-shortcut "
-"--remove` défait tout."
-
-msgid " — already done"
-msgstr " — déjà fait"
-
-msgid "Steps"
-msgstr "Étapes"
-
-msgid "Engine log"
-msgstr "Journal du moteur"
-
-msgid "Preparing…"
-msgstr "Préparation…"
-
-msgid "Cancelling…"
-msgstr "Annulation en cours…"
-
-#, python-brace-format
-msgid "Unexpected error: {error}"
-msgstr "Erreur inattendue : {error}"
-
-msgid "Please attach a diagnostic report to your issue."
-msgstr "Enregistrer un rapport de diagnostic à joindre à une issue"
-
-#, python-brace-format
-msgid "Error: {message}"
-msgstr "Erreur : {message}"
-
-msgid "Copy"
-msgstr "Copier"
-
-msgid "Open page"
-msgstr "Ouvrir la page"
-
-msgid "Copied"
-msgstr "Copié"
-
-msgid "Cancelled — will resume where it left off."
-msgstr "Annulé — reprendra où c'était arrêté."
-
-msgid "Failed."
-msgstr "Échec."
-
-msgid "Analyzing system…"
-msgstr "Analyse du système…"
-
-msgid "Everything is in place. Click for details."
-msgstr "Tout est en place. Cliquer pour le détail."
-
-msgid "Click to see the diagnostic and install commands."
-msgstr "Cliquer pour voir le diagnostic et les commandes d'installation."
-
-msgid "Free space"
-msgstr "Espace libre"
-
-msgid "Mods"
-msgstr "Mods"
-
-msgid "Enabled in the G.A.M.M.A profile / installed on disk (separators excluded)"
-msgstr ""
-"Activés dans le profil G.A.M.M.A / installés sur le disque (séparateurs "
-"exclus)"
-
-msgid "Version"
-msgstr "Version"
+msgid "Keep my changes (toggles, added mods, load order)"
+msgstr "Garder mes changements (activations, mods ajoutés, ordre de chargement)"
 
 #, python-brace-format
 msgid ""
@@ -2352,12 +2477,6 @@ msgstr "[ OK ] Inchangé — l'installation correspond exactement à sa référe
 msgid "[CHANGED]"
 msgstr "[ MODIFIÉ ]"
 
-msgid "Modified"
-msgstr "Modifiés"
-
-msgid "Missing"
-msgstr "Disparus"
-
 msgid "Added (yours — left alone)"
 msgstr "Ajoutés (les vôtres — laissés tranquilles)"
 
@@ -2373,9 +2492,6 @@ msgstr "Mods concernés :"
 #, python-brace-format
 msgid "  - {name}: {changed} modified, {removed} missing"
 msgstr "  - {name} : {changed} modifié(s), {removed} disparu(s)"
-
-msgid "(loose files under mods/)"
-msgstr "(fichiers isolés sous mods/)"
 
 #, python-brace-format
 msgid "{label} {title}: {count}"
@@ -2886,10 +3002,6 @@ msgstr ""
 "un fichier nommé dans la trace. Le fautif peut être un mod qui en écrase "
 "un."
 
-#, python-brace-format
-msgid "      {path}  (named as: {reference})"
-msgstr "      {path}  (nommé : {reference})"
-
 msgid "Also named, and provided by the Anomaly base rather than a mod:"
 msgstr "Également nommé, et fourni par la base Anomaly plutôt que par un mod :"
 
@@ -3264,9 +3376,6 @@ msgstr "un processus Wine utilisant ce préfixe"
 msgid "Mod Organizer 2 and/or the game"
 msgstr "Mod Organizer 2 et/ou le jeu"
 
-msgid "Mod Organizer 2"
-msgstr "Mod Organizer 2"
-
 msgid "it"
 msgstr "le programme"
 
@@ -3390,11 +3499,6 @@ msgstr ""
 msgid "file is {size} bytes, well beyond any real shortcuts.vdf"
 msgstr "le fichier fait {size} octets, bien au-delà de tout shortcuts.vdf réel"
 
-msgid "Start Steam (or restart it) to see the change in your library."
-msgstr ""
-"Démarre Steam (ou redémarre-le) pour voir le changement dans ta "
-"bibliothèque."
-
 msgid ""
 "Note: this account belongs to the Flatpak Steam, which launches non-Steam"
 " games inside its sandbox — the entry and its artwork are written, but "
@@ -3471,316 +3575,3 @@ msgstr "type de champ inconnu 0x{type_id:02x} — refus de deviner sa longueur"
 #, python-brace-format
 msgid "nesting deeper than {limit} levels"
 msgstr "imbrication de plus de {limit} niveaux"
-
-#~ msgid "libunrar provided ({path})"
-#~ msgstr "libunrar fournie ({path})"
-
-#~ msgid ""
-#~ "{free:.1f} GB free on {path} (needs "
-#~ "≈ {total} GB: {download} download + "
-#~ "{install} install)"
-#~ msgstr ""
-#~ "{free:.1f} Go libres sur {path} (requis"
-#~ " ≈ {total} Go : {download} "
-#~ "téléchargement + {install} installation)"
-
-#~ msgid "Failed — see details in the console below."
-#~ msgstr "Échec — détail dans la console ci-dessous."
-
-#~ msgid "Performance CPU governor and priorities while the game runs (detected)."
-#~ msgstr "Gouverneur CPU performance et priorités pendant la partie (détecté)."
-
-#~ msgid ""
-#~ "gamemoderun detected — CPU governor "
-#~ "locked until you log out and back"
-#~ " in (you joined the « {group} »"
-#~ " group after this session started)"
-#~ msgstr ""
-#~ "gamemoderun détecté — gouverneur CPU "
-#~ "bloqué jusqu'à votre reconnexion (vous "
-#~ "avez rejoint le groupe « {group} »"
-#~ " après l'ouverture de cette session)"
-
-#~ msgid ""
-#~ "Dead ModDB mirror upstream (gamma-"
-#~ "launcher issue #167). Update gamma-"
-#~ "launcher to the latest release and "
-#~ "retry: the already-downloaded cache is"
-#~ " kept."
-#~ msgstr ""
-#~ "Miroir ModDB mort côté amont (issue "
-#~ "#167 de gamma-launcher). Mets à "
-#~ "jour gamma-launcher vers la dernière "
-#~ "release puis relance : le cache "
-#~ "déjà téléchargé est conservé."
-
-#~ msgid "not in the upstream modpack list — looks like a mod you added yourself"
-#~ msgstr ""
-#~ "absent de la liste modpack amont —"
-#~ " ressemble à un mod que vous "
-#~ "avez ajouté vous-même"
-
-#~ msgid ""
-#~ "The damaged mods that come from "
-#~ "the modpack will be removed (folder "
-#~ "+ cached archive) and downloaded again."
-#~ " Mods you added yourself, and any "
-#~ "file you added inside a mod, are"
-#~ " left alone."
-#~ msgstr ""
-#~ "Les mods abîmés issus du modpack "
-#~ "seront retirés (dossier + archive en "
-#~ "cache) puis retéléchargés. Les mods que"
-#~ " vous avez ajoutés, et tout fichier"
-#~ " que vous avez déposé dans un "
-#~ "mod, sont laissés tranquilles."
-
-#~ msgid "Doesn't run the USVFS diagnostic after launch"
-#~ msgstr "N'exécute pas le diagnostic USVFS après le lancement"
-
-#~ msgid "libunrar detected"
-#~ msgstr "libunrar détectée"
-
-#~ msgid "Could not back up the MO2 profiles: {error}"
-#~ msgstr "Impossible de sauvegarder les profils MO2 : {error}"
-
-#~ msgid "The game ran, but nothing shows the mods were mounted (USVFS)."
-#~ msgstr ""
-#~ "Le jeu a tourné, mais rien "
-#~ "n'indique que les mods étaient montés"
-#~ " (USVFS)."
-
-#~ msgid "Free space on this volume"
-#~ msgstr "Espace libre sur ce volume"
-
-#~ msgid "Error"
-#~ msgstr "Erreur"
-
-#~ msgid "rev."
-#~ msgstr "rév."
-
-#~ msgid ""
-#~ "Performance CPU governor and priorities "
-#~ "— GameMode is not installed yet."
-#~ msgstr ""
-#~ "Gouverneur CPU performance et priorités "
-#~ "— GameMode n'est pas encore "
-#~ "installé.Gouverneur CPU performance et "
-#~ "priorités — GameMode n'est pas encore"
-#~ " installé."
-
-#~ msgid "mods/"
-#~ msgstr "mods/"
-
-#~ msgid ""
-#~ "Desktop shortcut created/updated: {desktop_file}\n"
-#~ "It shows up in your desktop environment's application menu.\n"
-#~ "\n"
-#~ "To also add it to Steam (useful"
-#~ " for Steam Input or Gaming Mode "
-#~ "on the Steam Deck): Steam → Add"
-#~ " a Game → Add a Non-Steam "
-#~ "Game → Browse, select:\n"
-#~ "  {executable}\n"
-#~ "then, in that Steam entry's properties, set the launch options to:\n"
-#~ "  {launch_options}\n"
-#~ "Steam then handles the artwork and compat tool choice itself."
-#~ msgstr ""
-#~ "Raccourci bureau créé/actualisé : {desktop_file}\n"
-#~ "Il apparaît dans le menu applications de ton environnement de bureau.\n"
-#~ "\n"
-#~ "Pour l'ajouter aussi à Steam (utile "
-#~ "pour Steam Input ou le mode Gaming"
-#~ " sur Steam Deck) : Steam → "
-#~ "Ajouter un jeu → Ajouter un jeu"
-#~ " non-Steam → Parcourir, sélectionne :"
-#~ "\n"
-#~ "  {executable}\n"
-#~ "puis, dans les propriétés de cette "
-#~ "entrée Steam, mets en options de "
-#~ "lancement :\n"
-#~ "  {launch_options}\n"
-#~ "Steam gère alors l'artwork et le choix du compat tool lui-même."
-
-#~ msgid "« Play directly » shortcut"
-#~ msgstr "Raccourci « jouer en direct »"
-
-#~ msgid ""
-#~ "In addition to the launcher (already "
-#~ "in your menu) — mainly useful for"
-#~ " Steam's « Add a Non-Steam Game"
-#~ " »"
-#~ msgstr ""
-#~ "En plus du launcher (déjà dans ton"
-#~ " menu) — utile surtout pour Steam "
-#~ "« Ajouter un jeu non-Steam »"
-
-#~ msgid "« Play directly » shortcut on install"
-#~ msgstr "Raccourci « jouer en direct » à l'installation"
-
-#~ msgid ""
-#~ "In addition to the launcher (already "
-#~ "in your menu) — reuse it with "
-#~ "Steam's native « Add a Non-Steam"
-#~ " Game » button; adding it to "
-#~ "Steam itself stays manual."
-#~ msgstr ""
-#~ "En plus du launcher (déjà dans ton"
-#~ " menu) — à réutiliser avec le "
-#~ "bouton natif de Steam « Ajouter un"
-#~ " jeu non-Steam » ; l'ajout à"
-#~ " Steam lui-même reste manuel."
-
-#~ msgid ""
-#~ "Runs the game inside gamescope: renders"
-#~ " at one resolution, scales to another"
-#~ msgstr ""
-#~ "Lance le jeu dans gamescope : "
-#~ "rendu à une résolution, affichage à "
-#~ "une autre"
-
-#~ msgid "Render resolution inside gamescope (default: 1024x640 on a Steam Deck)"
-#~ msgstr "Résolution de rendu dans gamescope (défaut : 1024x640 sur Steam Deck)"
-
-#~ msgid ""
-#~ "Output resolution of the gamescope "
-#~ "window (default: the Deck screen, else"
-#~ " 1080p)"
-#~ msgstr ""
-#~ "Résolution de sortie de la fenêtre "
-#~ "gamescope (défaut : l'écran du Deck, "
-#~ "sinon 1080p)"
-
-#~ msgid "Scales without FSR inside gamescope (plain linear filtering)"
-#~ msgstr "Remonte l'échelle sans FSR dans gamescope (filtrage linéaire simple)"
-
-#~ msgid "FSR sharpness, 0 = sharpest, 20 = softest (default: 2)"
-#~ msgstr "Netteté FSR, 0 = le plus net, 20 = le plus doux (défaut : 2)"
-
-#~ msgid "Windowed gamescope instead of fullscreen"
-#~ msgstr "gamescope en fenêtré plutôt qu'en plein écran"
-
-#~ msgid ""
-#~ "detected — off unless you enable "
-#~ "it; suggested defaults here: render "
-#~ "{render}, output {output} with FSR"
-#~ msgstr ""
-#~ "détecté — inactif tant que tu ne"
-#~ " l'actives pas ; défauts proposés ici"
-#~ " : rendu {render}, sortie {output} "
-#~ "avec FSR"
-
-#~ msgid ""
-#~ "absent — optional: renders the game "
-#~ "at a lower resolution and scales "
-#~ "it up with FSR, the one lever "
-#~ "Windows doesn't have (decisive on a "
-#~ "Steam Deck)"
-#~ msgstr ""
-#~ "absent — facultatif : rend le jeu"
-#~ " à une résolution plus basse et "
-#~ "remonte l'échelle avec FSR, le levier"
-#~ " que Windows n'a pas (décisif sur "
-#~ "Steam Deck)"
-
-#~ msgid " Steam Deck detected: its screen is 1280×800."
-#~ msgstr " Steam Deck détecté : son écran fait 1280×800."
-
-#~ msgid ""
-#~ "Renders the game at one resolution "
-#~ "and scales it to another — the "
-#~ "lever that has no equivalent under "
-#~ "Windows."
-#~ msgstr ""
-#~ "Rend le jeu à une résolution et"
-#~ " l'affiche à une autre — le "
-#~ "levier qui n'a pas d'équivalent sous "
-#~ "Windows."
-
-#~ msgid "Render resolution (WxH)"
-#~ msgstr "Résolution de rendu (LxH)"
-
-#~ msgid "Output resolution (WxH)"
-#~ msgstr "Résolution de sortie (LxH)"
-
-#~ msgid "FSR upscaling"
-#~ msgstr "Remontée d'échelle FSR"
-
-#~ msgid "AMD FidelityFX Super Resolution, on any GPU."
-#~ msgstr "AMD FidelityFX Super Resolution, sur n'importe quel GPU."
-
-#~ msgid "FSR sharpness"
-#~ msgstr "Netteté FSR"
-
-#~ msgid "0 = sharpest, 20 = softest."
-#~ msgstr "0 = le plus net, 20 = le plus doux."
-
-#~ msgid "Fullscreen"
-#~ msgstr "Plein écran"
-
-#~ msgid "gamescope requested but not installed — launching without it."
-#~ msgstr "gamescope demandé mais pas installé — lancement sans lui."
-
-#~ msgid ""
-#~ "gamescope: rendering at {render}, scaled "
-#~ "to {output} with FSR (sharpness "
-#~ "{sharpness}/20, 0 = sharpest)."
-#~ msgstr ""
-#~ "gamescope : rendu en {render}, mis "
-#~ "à l'échelle en {output} avec FSR "
-#~ "(netteté {sharpness}/20, 0 = le plus "
-#~ "net)."
-
-#~ msgid "gamescope: rendering at {render}, scaled to {output} (FSR off)."
-#~ msgstr ""
-#~ "gamescope : rendu en {render}, mis "
-#~ "à l'échelle en {output} (FSR désactivé)."
-
-#~ msgid ""
-#~ "{count} archive(s) could not be verified"
-#~ " online (ModDB page changed or "
-#~ "Cloudflare throttling) — no local "
-#~ "corruption detected:\n"
-#~ "{details}\n"
-#~ "Run an update again later for a complete verification."
-#~ msgstr ""
-#~ "{count} archive(s) n'ont pas pu être "
-#~ "vérifiées en ligne (page ModDB modifiée"
-#~ " ou limitation Cloudflare) — aucune "
-#~ "corruption locale détectée :\n"
-#~ "{details}\n"
-#~ "Relance une mise à jour plus tard pour une vérification complète."
-
-#~ msgid ""
-#~ "ModDB refused this download — dead "
-#~ "mirror or Cloudflare challenge "
-#~ "(indistinguishable from here). Nothing already"
-#~ " downloaded is lost, and retrying "
-#~ "as-is won't help. Fetch this one "
-#~ "file yourself:\n"
-#~ "   1. open {page} in your browser and download the file;\n"
-#~ "   2. drop it in {destination};\n"
-#~ "   3. run the same command again"
-#~ " — files already there are not "
-#~ "downloaded a second time.\n"
-#~ "   If it happens on many mods "
-#~ "in a row, update gamma-launcher "
-#~ "first: dead mirrors get fixed upstream."
-#~ msgstr ""
-#~ "ModDB a refusé ce téléchargement — "
-#~ "miroir mort ou défi Cloudflare "
-#~ "(indiscernables d'ici). Rien de ce qui"
-#~ " est déjà téléchargé n'est perdu, et"
-#~ " relancer tel quel n'y changera rien."
-#~ " Récupère ce fichier toi-même :\n"
-#~ ""
-#~ "   1. ouvre {page} dans ton navigateur et télécharge le fichier ;\n"
-#~ "   2. dépose-le dans {destination} ;\n"
-#~ "   3. relance la même commande —"
-#~ " les fichiers déjà présents ne sont"
-#~ " pas retéléchargés.\n"
-#~ "   Si ça se produit sur beaucoup"
-#~ " de mods d'affilée, mets d'abord "
-#~ "gamma-launcher à jour : les miroirs"
-#~ " morts sont corrigés en amont."
-

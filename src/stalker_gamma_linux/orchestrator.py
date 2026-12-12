@@ -496,21 +496,26 @@ def run_update(
     cancel_event: threading.Event | None = None,
     force: bool = False,
     merge_modlist: bool = True,
+    on_merge: Callable[[MergeOutcome | None], None] | None = None,
 ) -> int:
-    """Met à jour le modpack GAMMA, retire ReShade et re-vérifie l'installation.
+    """Update the GAMMA modpack, remove ReShade and re-verify the installation.
 
-    `full-install` (via `update_gamma`, alias documenté) ne retélécharge que ce
-    qui a changé en amont ; `verify` re-contrôle l'intégrité des archives de
-    mods (`check-md5`). Retourne 0 au succès, 1 si une étape échoue,
-    `CANCELLED_EXIT_CODE` si `cancel_event` (GUI) a été levé. Refuse de démarrer
-    si MO2 ou le jeu tournent dans le préfixe partagé (`force` passe outre) —
-    voir `prefix.session`.
+    `full-install` (via `update_gamma`, a documented alias) re-downloads only
+    what changed upstream; `verify` re-checks the integrity of the mod archives
+    (`check-md5`). Returns 0 on success, 1 if a step fails, `CANCELLED_EXIT_CODE`
+    if `cancel_event` (GUI) was set. Refuses to start while MO2 or the game runs
+    in the shared prefix (`force` overrides) — see `prefix.session`.
 
-    `merge_modlist` (défaut) rejoue ensuite les écarts du joueur sur la liste
-    amont fraîchement écrite (T17). `--no-merge` le désactive et rend le
-    comportement historique — écrasement amont + sauvegarde — sans rien perdre
-    de la sauvegarde ni de l'instantané : la fusion est un défaut, pas une
-    obligation.
+    `merge_modlist` (default) then replays the player's deltas over the freshly
+    written upstream list (T17). `--no-merge` disables it and restores the
+    historical behaviour — upstream overwrite + backup — losing nothing from the
+    backup or the snapshot: merging is a default, not an obligation.
+
+    `on_merge` (optional) is called once, at the end of the mod-list step, with
+    the merge outcome — `None` when there was none (`merge_modlist=False`, no
+    previous list, abstention). The GUI draws its report from it; nothing is
+    decided here. It fires before the ReShade and verification steps: the report
+    exists as soon as the merge is replayed.
     """
     root = target if target is not None else DEFAULT_INSTALL_TARGET
     install = InstallPaths.under(root)
@@ -547,13 +552,17 @@ def run_update(
     try:
         reporter.step(f"1/{total}", _("G.A.M.M.A modpack (incremental download)…"))
         engine.update_gamma(install, on_progress=reporter.progress, cancel_event=cancel_event)
+        merge_outcome: MergeOutcome | None = None
         if merge_modlist:
             reporter.step(f"2/{total}", _("Reapplying your mod list (three-way merge)…"))
-            _merge_player_modlist(root, player_modlist, reporter=reporter)
+            merge_outcome = _merge_player_modlist(root, player_modlist, reporter=reporter)
         else:
-            # Même sans fusion, la référence amont est mise à jour : sinon un
-            # `--no-merge` isolé rendrait fausse la fusion de la fois suivante.
+            # Even without a merge the upstream reference is refreshed: a lone
+            # `--no-merge` would otherwise make the next merge compare against a
+            # stale list.
             _record_modlist_snapshot(root, reporter=reporter)
+        if on_merge is not None:
+            on_merge(merge_outcome)
         reporter.step(f"{total - 1}/{total}", _("Removing ReShade + purging the shader cache…"))
         engine.remove_reshade(install, on_progress=reporter.progress, cancel_event=cancel_event)
         engine.purge_shader_cache(install, on_progress=reporter.progress, cancel_event=cancel_event)

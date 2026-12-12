@@ -6,7 +6,7 @@
 on Linux with one command** — Mod Organizer 2 under Proton, your mods still
 enable/disable like on Windows.
 
-![Accueil du launcher](docs/screenshots/accueil.png)
+![The launcher's PLAY view](docs/screenshots/play.png)
 
 The game itself (Anomaly, X-Ray Monolith engine) already runs great under Proton.
 Everything *around* it is the problem: the official launcher is .NET + PowerShell,
@@ -308,9 +308,7 @@ know at a glance — install target, and stat tiles for free disk space,
 deployed mod count and launcher version. A live "system ready / N prerequisites
 missing" pill sits in the title bar and opens the full Diagnostic view.
 
-| | |
-|---|---|
-| ![Pré-installation](docs/screenshots/pre-installation.png) | ![Installation](docs/screenshots/installation.png) |
+![Install](docs/screenshots/install.png)
 
 - **Guided install** — before anything is downloaded, a dialog shows the
   target directory, the free space on that volume with a colored verdict

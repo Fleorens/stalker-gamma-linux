@@ -31,6 +31,11 @@ class Status(StrEnum):
         return self in (Status.MISSING, Status.OUTDATED)
 
 
+# `Requirement.key` of the disk space check: no package behind it (so no entry
+# in `INSTALL_COMMANDS`), but the GUI needs to tell it from a missing tool.
+DISK_SPACE_KEY = "disk-space"
+
+
 @dataclass(frozen=True, slots=True)
 class Requirement:
     name: str

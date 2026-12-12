@@ -20,6 +20,7 @@ from stalker_gamma_linux.engine.paths import InstallPaths
 from stalker_gamma_linux.exit_codes import CANCELLED_EXIT_CODE
 from stalker_gamma_linux.integrity import baseline, session
 from stalker_gamma_linux.integrity import repair as repair_module
+from stalker_gamma_linux.integrity.report import IntegrityReport
 from stalker_gamma_linux.mo2.paths import Mo2Paths
 from tests.conftest import RecordingReporter
 
@@ -463,3 +464,41 @@ class TestOldReference:
         assert reprise is not None
         assert reprise.digests == original.digests
         assert set(reprise.known) == set(original.digests)
+
+
+class TestOnReport:
+    """`on_report` hands the GUI the comparison report once, or not at all."""
+
+    def test_receives_the_report_behind_the_verdict(self, install: Path) -> None:
+        session.run_verify(install, reporter=RecordingReporter())
+        _modify(install, "101- Mod A")
+
+        reports: list[IntegrityReport] = []
+        code = session.run_verify(install, reporter=RecordingReporter(), on_report=reports.append)
+
+        assert code == 1
+        assert len(reports) == 1
+        assert "101- Mod A/gamedata/configs/item.ltx" in reports[0].changed
+
+    def test_not_called_on_the_first_pass(self, install: Path) -> None:
+        """First pass records a reference, there is no comparison to hand back."""
+        reports: list[IntegrityReport] = []
+        code = session.run_verify(install, reporter=RecordingReporter(), on_report=reports.append)
+
+        assert code == 0
+        assert reports == []
+
+    def test_called_once_on_the_repair_path(self, install: Path, engine_calls: list[Path]) -> None:
+        """The report is the pre-repair comparison; repair then proceeds as usual."""
+        session.run_verify(install, reporter=RecordingReporter())
+        _modify(install, "101- Mod A")
+
+        reports: list[IntegrityReport] = []
+        code = session.run_verify(
+            install, repair_damaged=True, reporter=RecordingReporter(), on_report=reports.append
+        )
+
+        assert code == 0
+        assert len(reports) == 1
+        assert "101- Mod A/gamedata/configs/item.ltx" in reports[0].changed
+        assert engine_calls == [install]

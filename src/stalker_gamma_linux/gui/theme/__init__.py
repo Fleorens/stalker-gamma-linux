@@ -10,6 +10,8 @@ bureautique claire.
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import importlib.resources
 import logging
 from functools import lru_cache
@@ -25,7 +27,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from stalker_gamma_linux.logging_setup import LOGGER_NAME  # noqa: E402
 
-__all__ = ["asset", "install_theme", "parse_errors", "stylesheet", "texture"]
+__all__ = ["asset", "install_theme", "parse_errors", "register_fonts", "stylesheet", "texture"]
 
 _LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -69,11 +71,15 @@ def stylesheet() -> str:
 
 
 def _provider() -> tuple[Gtk.CssProvider, list[str]]:
-    """Provider chargé, et les erreurs de syntaxe rencontrées en le chargeant.
+    """The loaded provider, and the syntax errors hit while loading it.
 
-    GTK n'échoue pas sur un CSS invalide : il ignore la déclaration fautive et
-    continue. Sans écoute de `parsing-error`, une propriété mal orthographiée
-    ne se voit qu'à l'œil, sur l'écran qu'on n'a pas rouvert.
+    GTK does not fail on invalid CSS: it ignores the faulty declaration and
+    carries on. Without listening to `parsing-error`, a misspelled property
+    is only seen by eye, on a screen nobody reopened — hence the connect
+    before the load.
+
+    Loaded from the file path, not from a string: a relative `url(...)` in
+    style.css then resolves next to style.css (the CRT scanlines tile).
     """
     errors: list[str] = []
     provider = Gtk.CssProvider()
@@ -81,7 +87,8 @@ def _provider() -> tuple[Gtk.CssProvider, list[str]]:
         "parsing-error",
         lambda _provider, section, error: errors.append(f"{section.to_string()} : {error.message}"),
     )
-    provider.load_from_string(stylesheet())
+    path = Path(str(importlib.resources.files("stalker_gamma_linux.gui.theme") / "style.css"))
+    provider.load_from_path(str(path))
     return provider, errors
 
 
@@ -90,12 +97,44 @@ def parse_errors() -> tuple[str, ...]:
     return tuple(_provider()[1])
 
 
+def _fonts_dir() -> Path:
+    return Path(str(importlib.resources.files("stalker_gamma_linux.gui.theme") / "fonts"))
+
+
+@lru_cache(maxsize=1)
+def register_fonts() -> bool:
+    """Make the bundled fonts (Oswald, IBM Plex) visible to this process.
+
+    GTK CSS has no `@font-face`, and Pango only sees what fontconfig knows:
+    `FcConfigAppFontAddDir` adds the directory to the current configuration
+    for this process only, nothing is installed. It must run before Pango
+    builds its font map (first text layout), hence its call at the top of
+    `install_theme`. False when fontconfig cannot be loaded: style.css then
+    falls back to the Noto stacks.
+    """
+    directory = _fonts_dir()
+    library = ctypes.util.find_library("fontconfig") or "libfontconfig.so.1"
+    try:
+        fontconfig = ctypes.CDLL(library)
+    except OSError as error:
+        _LOGGER.warning("fontconfig introuvable, polices embarquées ignorées : %s", error)
+        return False
+    add_dir = fontconfig.FcConfigAppFontAddDir
+    add_dir.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    add_dir.restype = ctypes.c_int
+    if not add_dir(None, str(directory).encode()):
+        _LOGGER.warning("polices embarquées non chargées depuis %s", directory)
+        return False
+    return True
+
+
 def install_theme() -> None:
     """Force le thème sombre et installe la feuille de style sur l'affichage.
 
     À appeler une fois au démarrage (`Application.do_startup`), après
     l'initialisation de GTK. Sans affichage (tests headless), ne fait rien.
     """
+    register_fonts()
     Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
     display = Gdk.Display.get_default()
     if display is None:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 16:25+0100\n"
+"POT-Creation-Date: 2026-12-12 12:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1340,6 +1340,158 @@ msgstr ""
 msgid "Missing prerequisites."
 msgstr ""
 
+msgid "Yours"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+#, python-brace-format
+msgid "Replaces {sets}. Your current state is saved first."
+msgstr ""
+
+msgid "Close the game first: it is using the prefix."
+msgstr ""
+
+#, python-brace-format
+msgid "Backup written to {path}"
+msgstr ""
+
+msgid "Launch failure"
+msgstr ""
+
+msgid "Out of memory"
+msgstr ""
+
+msgid "Engine crash"
+msgstr ""
+
+msgid "USVFS died"
+msgstr ""
+
+msgid "Clean exit"
+msgstr ""
+
+msgid "Cannot conclude"
+msgstr ""
+
+msgid "(loose files under mods/)"
+msgstr ""
+
+#, python-brace-format
+msgid "      {path}  (named as: {reference})"
+msgstr ""
+
+msgid "Suspects, not a verdict. Disable #1 first in Mod Organizer 2."
+msgstr ""
+
+msgid ""
+"No mod could be named: the trace does not mention a file that any "
+"installed mod provides."
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Absent"
+msgstr ""
+
+msgid "Outdated"
+msgstr ""
+
+msgid "Not available here"
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
+msgid "Not enough space"
+msgstr ""
+
+msgid "FEDORA"
+msgstr ""
+
+msgid "ARCH"
+msgstr ""
+
+msgid "DEBIAN"
+msgstr ""
+
+msgid "UBUNTU"
+msgstr ""
+
+msgid "All prerequisites satisfied."
+msgstr ""
+
+#, python-brace-format
+msgid "{count} thing to fix. The game can still run."
+msgid_plural "{count} things to fix. The game can still run."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "NOT ENOUGH SPACE"
+msgstr ""
+
+msgid "RESUME INSTALL"
+msgstr ""
+
+msgid "START INSTALL"
+msgstr ""
+
+msgid "enough"
+msgstr ""
+
+msgid "tight"
+msgstr ""
+
+msgid "not enough"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+#, python-brace-format
+msgid "{size} · {verdict}"
+msgstr ""
+
+msgid "Prerequisites check"
+msgstr ""
+
+#, python-brace-format
+msgid "Anomaly and the GAMMA modpack (~{gib} GiB)"
+msgstr ""
+
+msgid "Proton prefix and Mod Organizer 2"
+msgstr ""
+
+msgid "Shortcut, optionally in Steam"
+msgstr ""
+
+msgid "Point to the folder"
+msgstr ""
+
+msgid "Anomaly and MO2 adopted in place, nothing copied"
+msgstr ""
+
+msgid "Only the missing steps run"
+msgstr ""
+
+#, python-brace-format
+msgid "Interrupted at step {step}. Completed steps will be skipped."
+msgstr ""
+
+#, python-brace-format
+msgid "{minimum} minimum · {recommended} recommended"
+msgstr ""
+
+#, python-brace-format
+msgid "Elapsed {elapsed} · about {remaining} left"
+msgstr ""
+
+#, python-brace-format
+msgid "Elapsed {elapsed}"
+msgstr ""
+
 msgid "Update"
 msgstr ""
 
@@ -1361,6 +1513,172 @@ msgstr ""
 msgid "Opening Mod Organizer 2"
 msgstr ""
 
+msgid "Files checked"
+msgstr ""
+
+msgid "Modified"
+msgstr ""
+
+msgid "Missing"
+msgstr ""
+
+msgid "Added by you"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+#, python-brace-format
+msgid "Repair {count} mod"
+msgid_plural "Repair {count} mods"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} modpack mod can be repaired. Files you added are left alone."
+msgid_plural "{count} modpack mods can be repaired. Files you added are left alone."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid ""
+"The {count} damaged modpack mod will be re-downloaded and reinstalled. "
+"Your own files stay."
+msgid_plural ""
+"The {count} damaged modpack mods will be re-downloaded and reinstalled. "
+"Your own files stay."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Repairing…"
+msgstr ""
+
+msgid "Repaired. New reference recorded."
+msgstr ""
+
+msgid "PLAY"
+msgstr ""
+
+msgid "INSTALL"
+msgstr ""
+
+msgid ""
+"Anomaly, the GAMMA modpack, a Proton prefix and Mod Organizer 2. "
+"Resumable."
+msgstr ""
+
+msgid "DIAGNOSTIC"
+msgstr ""
+
+msgid "MODS"
+msgstr ""
+
+msgid "Compares the files on disk to their reference fingerprint."
+msgstr ""
+
+msgid "BACKUPS"
+msgstr ""
+
+msgid "Profiles, saved games and overwrite. Your own backups are never rotated."
+msgstr ""
+
+msgid "CRASH REPORT"
+msgstr ""
+
+msgid "How the last session ended, read from the engine log."
+msgstr ""
+
+msgid "UPDATE"
+msgstr ""
+
+msgid "SETTINGS"
+msgstr ""
+
+msgid "Applied on the next launch."
+msgstr ""
+
+msgid "Ready"
+msgstr ""
+
+#, python-brace-format
+msgid "{count} to fix"
+msgstr ""
+
+msgid "STARTING…"
+msgstr ""
+
+#, python-brace-format
+msgid "IN THE ZONE · {timer}"
+msgstr ""
+
+msgid "PLAY GAMMA"
+msgstr ""
+
+msgid "Proton"
+msgstr ""
+
+msgid "Mod Organizer 2"
+msgstr ""
+
+msgid "Anomaly"
+msgstr ""
+
+msgid "No modpack deployed yet"
+msgstr ""
+
+#, python-brace-format
+msgid "{count} mods deployed through Mod Organizer 2"
+msgstr ""
+
+msgid "Free space unknown"
+msgstr ""
+
+msgid "Checking for updates…"
+msgstr ""
+
+msgid "Modpack update available"
+msgstr ""
+
+msgid "Modpack up to date"
+msgstr ""
+
+msgid "Modpack update status unknown"
+msgstr ""
+
+msgid "Shared Proton prefix ready"
+msgstr ""
+
+msgid "Proton prefix not created yet"
+msgstr ""
+
+msgid "GameMode"
+msgstr ""
+
+msgid "Requests performance mode while you play."
+msgstr ""
+
+msgid "MangoHud"
+msgstr ""
+
+msgid "FPS and frametime overlay."
+msgstr ""
+
+msgid "vkBasalt"
+msgstr ""
+
+msgid "Sharpening and colour grading, ReShade-like."
+msgstr ""
+
+msgid "Steam library"
+msgstr ""
+
+msgid "Launch from Gaming Mode on Steam Deck."
+msgstr ""
+
+#, python-brace-format
+msgid "{description} Not installed yet."
+msgstr ""
+
 msgid "unknown free space"
 msgstr ""
 
@@ -1379,305 +1697,44 @@ msgstr ""
 msgid "{count} missing prerequisites"
 msgstr ""
 
+msgid "Update available"
+msgstr ""
+
+msgid "Up to date"
+msgstr ""
+
+msgid "UPDATING…"
+msgstr ""
+
+msgid "UP TO DATE"
+msgstr ""
+
+msgid "UPDATE NOW"
+msgstr ""
+
+msgid "mod re-enabled or disabled the way you had them"
+msgid_plural "mods re-enabled or disabled the way you had them"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "mod you added put back"
+msgid_plural "mods you added put back"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "removed upstream, not restored"
+msgstr ""
+
 msgid "Play"
 msgstr ""
 
 msgid "Install"
 msgstr ""
 
-msgid "Refresh"
-msgstr ""
-
-msgid "Save a diagnostic report to attach to an issue"
-msgstr ""
-
-msgid "Diagnostic"
-msgstr ""
-
-msgid "To unblock"
-msgstr ""
-
-msgid "Install these prerequisites, then rerun the diagnostic."
-msgstr ""
-
-msgid "System packages"
-msgstr ""
-
-msgid "Downloads the official zipapp (~420 KiB) into ~/.local/bin — no sudo"
-msgstr ""
-
-msgid "Downloading umu-launcher…"
-msgstr ""
-
-#, python-brace-format
-msgid "Failed: {error}"
-msgstr ""
-
-#, python-brace-format
-msgid "umu-run installed ({target})"
-msgstr ""
-
-msgid ""
-"GAMMA install detected on disk (Anomaly + MO2) — playable even if the "
-"steps below aren't checked off."
-msgstr ""
-
-msgid "Done"
-msgstr ""
-
-msgid "outside the pipeline (install already present)"
-msgstr ""
-
-msgid "Not done yet"
-msgstr ""
-
-msgid "Installed mods"
-msgstr ""
-
-msgid ""
-"Compares the mod files on disk against a reference fingerprint. The first"
-" run records that reference; later runs report what changed since. Files "
-"you added yourself are never touched."
-msgstr ""
-
-msgid "Check integrity"
-msgstr ""
-
-msgid "Reads every mod file — several minutes on a full install"
-msgstr ""
-
-msgid "Repair"
-msgstr ""
-
-msgid "Check"
-msgstr ""
-
-msgid "Backups"
-msgstr ""
-
-msgid ""
-"Your MO2 profiles (mod list, load order), your saved games and the "
-"overwrite folder. One is written automatically before each update; the "
-"ones you create here are never rotated away."
-msgstr ""
-
-msgid "Back up now"
-msgstr ""
-
-msgid "Profiles, saved games and overwrite — kept until you delete it"
-msgstr ""
-
-msgid "Back up"
-msgstr ""
-
-msgid "size unknown (written before manifests)"
-msgstr ""
-
-msgid "Restore"
-msgstr ""
-
-msgid "Restore this backup?"
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"{sets} will be replaced by what this backup holds. Your current state is "
-"backed up first, so this can be undone."
-msgstr ""
-
-msgid "Cancel"
-msgstr ""
-
-msgid ""
-"Removes the damaged mods that come from the modpack and reinstalls them —"
-" this re-downloads them and takes a while"
-msgstr ""
-
-msgid "Repair the damaged mods?"
-msgstr ""
-
-msgid ""
-"The damaged mods that come from the modpack will be removed (folder + "
-"cached archive) and downloaded again. The engine then reinstalls the "
-"whole modpack over your mods folder, so other mods may be updated in "
-"passing. Nothing you added is deleted — neither your own mods, nor a file"
-" you dropped inside one."
-msgstr ""
-
-msgid "Copy the command"
-msgstr ""
-
-msgid "Command copied to clipboard"
-msgstr ""
-
-#, python-brace-format
-msgid "Could not write the report: {error}"
-msgstr ""
-
-#, python-brace-format
-msgid "Report saved to {path}"
-msgstr ""
-
-msgid "READY TO PLAY"
-msgstr ""
-
-msgid "INSTALLATION REQUIRED"
-msgstr ""
-
-msgid "Enough space"
-msgstr ""
-
-msgid "Tight on space"
-msgstr ""
-
-msgid "Not enough space"
-msgstr ""
-
-msgid "Unknown free space"
-msgstr ""
-
-msgid "Install G.A.M.M.A."
-msgstr ""
-
-msgid ""
-"Anomaly, the full modpack, and Mod Organizer 2 will be\n"
-"downloaded and installed under the chosen directory."
-msgstr ""
-
-msgid "Install directory"
-msgstr ""
-
-msgid "Choose another directory"
-msgstr ""
-
-msgid "Checking…"
-msgstr ""
-
-msgid "Opens the diagnostic, with the command to run for your distribution"
-msgstr ""
-
-msgid "System prerequisites"
-msgstr ""
-
-msgid "« Play directly » menu entry"
-msgstr ""
-
-msgid "In addition to the launcher (already in your menu)"
-msgstr ""
-
-msgid "Add to the Steam library"
-msgstr ""
-
-msgid ""
-"Entry + artwork, for Gaming Mode and the Steam Deck. Steam must be closed"
-" when the install reaches that step"
-msgstr ""
-
-msgid "START INSTALLATION"
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"At least {minimum} free is required (recommended: {recommended}). Choose "
-"another disk."
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"It'll fit, but {recommended} free is recommended (archive cache + "
-"extracted mods)."
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"About {cache} GiB to download, {total} GiB for the full install. Can be "
-"interrupted at any time: the install resumes where it left off."
-msgstr ""
-
-msgid "Install them before starting — the install cannot succeed without them."
-msgstr ""
-
-msgid "All present"
-msgstr ""
-
-msgid "Choose the install directory"
-msgstr ""
-
-msgid "Unusable directory"
-msgstr ""
-
-msgid "OK"
-msgstr ""
-
 msgid "GAMMA Linux Launcher"
 msgstr ""
 
-msgid "Check for updates…"
-msgstr ""
-
-msgid "Import an existing install…"
-msgstr ""
-
-msgid "Preferences"
-msgstr ""
-
-msgid "Uninstall…"
-msgstr ""
-
-msgid "About"
-msgstr ""
-
-msgid "PLAY"
-msgstr ""
-
-msgid "Did the game crash?"
-msgstr ""
-
-msgid "INSTALL"
-msgstr ""
-
-msgid "Checking for updates…"
-msgstr ""
-
-msgid "Check for updates"
-msgstr ""
-
-msgid "Close"
-msgstr ""
-
-msgid "Update now"
-msgstr ""
-
-msgid "Update the modpack?"
-msgstr ""
-
-msgid ""
-"Only what changed upstream is re-downloaded. Your saves and your in-game "
-"settings are preserved.\n"
-"\n"
-"The update rewrites your MO2 mod list with the upstream one, then your "
-"own changes (enabled/disabled mods, load order, mods you added) are "
-"reapplied on top. Your profiles and saved games are backed up to "
-"<target>/backups/ before anything starts — restore them from the "
-"Diagnostic view if the result is not what you expected."
-msgstr ""
-
-msgid "Choose the folder holding your GAMMA install"
-msgstr ""
-
-msgid "Nothing to import"
-msgstr ""
-
-msgid "Import this install?"
-msgstr ""
-
-msgid "Import"
-msgstr ""
-
-msgid "Import failed"
-msgstr ""
-
-msgid "Install adopted — press the main button to finish the setup."
+msgid "A task is running — wait for it to finish or cancel it."
 msgstr ""
 
 msgid "Community project, not affiliated with GSC Game World"
@@ -1687,6 +1744,68 @@ msgid ""
 "Installs and launches Grokitach's S.T.A.L.K.E.R. G.A.M.M.A. modpack on "
 "Linux: Anomaly, Mod Organizer 2 under Proton, shared prefix, and "
 "incremental updates."
+msgstr ""
+
+msgid "Install adopted — press the main button to finish the setup."
+msgstr ""
+
+msgid "Done."
+msgstr ""
+
+msgid "Cancelled — resuming will continue where it left off."
+msgstr ""
+
+msgid "Failed — see the console and the log."
+msgstr ""
+
+msgid "Failed to launch the game."
+msgstr ""
+
+msgid " — already done"
+msgstr ""
+
+msgid "Steps"
+msgstr ""
+
+msgid "Engine log"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Preparing…"
+msgstr ""
+
+msgid "Cancelling…"
+msgstr ""
+
+msgid "Cancelled — will resume where it left off."
+msgstr ""
+
+msgid "Failed."
+msgstr ""
+
+msgid "Click to open the diagnostic."
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Open page"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+#, python-brace-format
+msgid "Unexpected error: {error}"
+msgstr ""
+
+msgid "Please attach a diagnostic report to your issue."
+msgstr ""
+
+#, python-brace-format
+msgid "Error: {message}"
 msgstr ""
 
 msgid "Remove GAMMA Linux Launcher?"
@@ -1703,152 +1822,201 @@ msgstr ""
 msgid "{count} item(s) removed. Close the window to finish."
 msgstr ""
 
+msgid "BACK UP NOW"
+msgstr ""
+
+msgid "Restore"
+msgstr ""
+
+msgid "Confirm restore"
+msgstr ""
+
+msgid "Writing…"
+msgstr ""
+
 msgid "Reading the last session…"
 msgstr ""
 
-msgid "Last game session"
+msgid "Could not read the last session."
 msgstr ""
 
-msgid "Done."
+msgid "COMMANDS FOR"
 msgstr ""
 
-msgid "Cancelled — resuming will continue where it left off."
+msgid "Save a report for an issue"
 msgstr ""
 
-msgid "Failed — see the console and the log."
+msgid "Saving…"
+msgstr ""
+
+msgid "Report saved to ~/{{name}}"
 msgstr ""
 
 #, python-brace-format
-msgid "{description} Not installed yet."
+msgid "Report saved to {path}"
 msgstr ""
 
-msgid "Performance CPU governor and priorities while you play."
+msgid "Could not write the report."
 msgstr ""
 
-msgid "Performance"
+msgid "Collecting…"
+msgstr ""
+
+msgid "Downloads the official ~420 KiB release into ~/.local/bin. No sudo."
+msgstr ""
+
+msgid "Installing…"
+msgstr ""
+
+#, python-brace-format
+msgid "Failed: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "umu-run installed ({target})"
+msgstr ""
+
+msgid "Repair"
+msgstr ""
+
+msgid "Shader cache"
+msgstr ""
+
+msgid "Purge"
+msgstr ""
+
+msgid "Healthy"
+msgstr ""
+
+msgid "Needs repair"
+msgstr ""
+
+msgid "Purging…"
+msgstr ""
+
+msgid "Prefix repaired."
+msgstr ""
+
+msgid "Shader cache purged."
+msgstr ""
+
+msgid "The prefix doctor failed."
+msgstr ""
+
+msgid "pending"
+msgstr ""
+
+msgid "done"
+msgstr ""
+
+msgid "skipped"
+msgstr ""
+
+msgid "failed"
+msgstr ""
+
+msgid "RECOMMENDED"
+msgstr ""
+
+msgid "FRESH INSTALL"
+msgstr ""
+
+msgid "Install to"
+msgstr ""
+
+msgid "Change…"
+msgstr ""
+
+msgid "ALREADY ON DISK"
 msgstr ""
 
 msgid ""
-"Off by default, on purpose: these layers change how the game renders and "
-"performs, and « nothing enabled » must stay something you can say without"
-" checking. GameMode is the exception — it only raises system priorities "
-"while you play."
+"Nothing is copied: Anomaly and Mod Organizer 2 are linked where they "
+"already are, and only the missing steps run."
 msgstr ""
 
-msgid "GameMode while playing"
+msgid "CHOOSE FOLDER"
 msgstr ""
 
-msgid ""
-"« ReShade-like » preset: CAS sharpening plus a bit of colour grading — "
-"the Linux answer to the ReShade the install removes. The Home key toggles"
-" it in game."
+msgid "Unusable directory"
 msgstr ""
 
-msgid "In-game overlay. Shift_R+F12 hides it without leaving the game."
+msgid "Choose the install directory"
 msgstr ""
 
-msgid "Preset"
+msgid "Choose the folder holding your GAMMA install"
 msgstr ""
 
-msgid "Light — FPS and frametime"
+msgid "Nothing to import"
 msgstr ""
 
-msgid "Full — CPU, GPU, VRAM, temperatures"
+msgid "The folder holds neither Anomaly nor Mod Organizer 2."
+msgstr ""
+
+msgid "Import this install?"
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "Import failed"
+msgstr ""
+
+msgid "CANCEL"
+msgstr ""
+
+msgid "Done. Ready to play."
+msgstr ""
+
+msgid "CHECK"
+msgstr ""
+
+msgid "Full rehash (slower, catches bit rot)"
+msgstr ""
+
+msgid "CHECKING…"
+msgstr ""
+
+msgid "CHECK AGAIN"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Last session crashed. See which mods to suspect →"
+msgstr ""
+
+msgid "MOD ORGANIZER 2"
+msgstr ""
+
+msgid "Menu entry that launches the game directly, without the launcher."
+msgstr ""
+
+msgid "Start Steam (or restart it) to see the change in your library."
+msgstr ""
+
+msgid "Install directory"
 msgstr ""
 
 msgid "Choose…"
 msgstr ""
 
-msgid ""
-"Proton-GE version to use for the shared prefix. Leave empty = latest "
-"published release (recommended)."
+msgid "Proton-GE version"
 msgstr ""
 
-msgid "Version (e.g. GE-Proton10-8)"
+msgid "Leave empty = latest published release (recommended)."
 msgstr ""
 
-msgid ""
-"Two different things: a menu entry that jumps straight into the game, and"
-" an entry in the Steam library itself."
+msgid "Uninstall…"
 msgstr ""
 
-msgid "« Play directly » menu entry on install"
+msgid "About"
 msgstr ""
 
-msgid ""
-"In addition to the launcher (already in your menu): a desktop entry that "
-"skips the launcher and starts the game."
+msgid "Steam library update failed — see the log."
 msgstr ""
 
-msgid "Add GAMMA to the Steam library on install"
-msgstr ""
-
-msgid ""
-"Writes the entry and its artwork into Steam (Gaming Mode / Steam Deck "
-"included). Steam must be closed while it is written; `steam-shortcut "
-"--remove` undoes it."
-msgstr ""
-
-msgid " — already done"
-msgstr ""
-
-msgid "Steps"
-msgstr ""
-
-msgid "Engine log"
-msgstr ""
-
-msgid "Preparing…"
-msgstr ""
-
-msgid "Cancelling…"
-msgstr ""
-
-#, python-brace-format
-msgid "Unexpected error: {error}"
-msgstr ""
-
-msgid "Please attach a diagnostic report to your issue."
-msgstr ""
-
-#, python-brace-format
-msgid "Error: {message}"
-msgstr ""
-
-msgid "Copy"
-msgstr ""
-
-msgid "Open page"
-msgstr ""
-
-msgid "Copied"
-msgstr ""
-
-msgid "Cancelled — will resume where it left off."
-msgstr ""
-
-msgid "Failed."
-msgstr ""
-
-msgid "Analyzing system…"
-msgstr ""
-
-msgid "Everything is in place. Click for details."
-msgstr ""
-
-msgid "Click to see the diagnostic and install commands."
-msgstr ""
-
-msgid "Free space"
-msgstr ""
-
-msgid "Mods"
-msgstr ""
-
-msgid "Enabled in the G.A.M.M.A profile / installed on disk (separators excluded)"
-msgstr ""
-
-msgid "Version"
+msgid "Keep my changes (toggles, added mods, load order)"
 msgstr ""
 
 #, python-brace-format
@@ -1945,12 +2113,6 @@ msgstr ""
 msgid "[CHANGED]"
 msgstr ""
 
-msgid "Modified"
-msgstr ""
-
-msgid "Missing"
-msgstr ""
-
 msgid "Added (yours — left alone)"
 msgstr ""
 
@@ -1965,9 +2127,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "  - {name}: {changed} modified, {removed} missing"
-msgstr ""
-
-msgid "(loose files under mods/)"
 msgstr ""
 
 #, python-brace-format
@@ -2354,10 +2513,6 @@ msgid ""
 " the trace. The culprit may be a mod that overrides one of them."
 msgstr ""
 
-#, python-brace-format
-msgid "      {path}  (named as: {reference})"
-msgstr ""
-
 msgid "Also named, and provided by the Anomaly base rather than a mod:"
 msgstr ""
 
@@ -2661,9 +2816,6 @@ msgstr ""
 msgid "Mod Organizer 2 and/or the game"
 msgstr ""
 
-msgid "Mod Organizer 2"
-msgstr ""
-
 msgid "it"
 msgstr ""
 
@@ -2757,9 +2909,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "file is {size} bytes, well beyond any real shortcuts.vdf"
-msgstr ""
-
-msgid "Start Steam (or restart it) to see the change in your library."
 msgstr ""
 
 msgid ""

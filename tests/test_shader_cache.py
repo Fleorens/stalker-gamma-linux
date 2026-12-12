@@ -121,3 +121,17 @@ def test_purge_is_a_noop_when_nothing_exists(tmp_path: Path) -> None:
 
     assert freed == 0
     assert not shaders.exists()
+
+
+def test_cache_size_sums_files_and_is_zero_when_absent(tmp_path: Path) -> None:
+    """The Diagnostic view shows the cache size before offering the purge."""
+    shaders = tmp_path / "shaders"
+
+    assert shader_cache.cache_size(shaders) == 0
+
+    shaders.mkdir(parents=True)
+    (shaders / "dxvk").mkdir()
+    (shaders / "dxvk" / "game.dxvk.bin").write_bytes(b"x" * 1000)
+    (shaders / "empty").mkdir()
+
+    assert shader_cache.cache_size(shaders) == 1000

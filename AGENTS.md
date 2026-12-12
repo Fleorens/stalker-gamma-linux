@@ -48,9 +48,9 @@ delegated to the `gamma-launcher` engine, called as a subprocess.
     `mo2`, `steam`, `desktop`, `integrity`, `backups`, `postmortem`,
     `environment`, `gui`); `cli.py` and `orchestrator.py` assemble them.
   - `tests/`: pytest, one file per module (`test_<module>.py`).
-  - `docs/ARCHITECTURE.md`: the settled decisions, one section per topic
-    (still in French). Read the section that concerns your task, not the whole
-    file (it is 1,600 lines long).
+  - `docs/ARCHITECTURE.md`: the settled decisions, one section per topic.
+    Read the section that concerns your task, not the whole file (it is 1,800
+    lines long).
   - `tasks/Txx-*.md`: the task sheets; `tasks/README.md` their status.
 - **Verify**: `bash .devbox/check` = `ruff check`, `ruff format --check`,
   `mypy src` (strict), then `pytest` under `xvfb-run` (GUI test included).
