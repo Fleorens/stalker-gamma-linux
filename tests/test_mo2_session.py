@@ -63,13 +63,20 @@ def test_run_play_nominal_configures_and_launches_detached(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     events: list[str] = []
-    monkeypatch.setattr(instance, "configure_instance", _recorder(events, "configure"))
+    configure_kwargs: list[dict[str, Any]] = []
+
+    def configure(*args: Any, **kwargs: Any) -> None:
+        events.append("configure")
+        configure_kwargs.append(kwargs)
+
+    monkeypatch.setattr(instance, "configure_instance", configure)
     monkeypatch.setattr(launch, "launch_game", _recorder(events, "launch", Path("/l")))
 
     code = session.run_play(tmp_path)
 
     assert code == 0
     assert events == ["configure", "launch"]
+    assert configure_kwargs[0]["profile"] is None
 
 
 def test_run_play_announces_launch_log_path(
@@ -143,13 +150,20 @@ def test_run_play_reports_prefix_error(tmp_path: Path, monkeypatch: pytest.Monke
 
 def test_run_mo2_configures_and_launches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     events: list[str] = []
-    monkeypatch.setattr(instance, "configure_instance", _recorder(events, "configure"))
+    configure_kwargs: list[dict[str, Any]] = []
+
+    def configure(*args: Any, **kwargs: Any) -> None:
+        events.append("configure")
+        configure_kwargs.append(kwargs)
+
+    monkeypatch.setattr(instance, "configure_instance", configure)
     monkeypatch.setattr(launch, "launch_mo2", _recorder(events, "launch", Path("/l")))
 
     code = session.run_mo2(tmp_path)
 
     assert code == 0
     assert events == ["configure", "launch"]
+    assert configure_kwargs[0]["profile"] is None
 
 
 def test_run_mo2_tolerates_missing_anomaly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -45,6 +45,55 @@ def test_configure_is_idempotent(tmp_path: Path) -> None:
     assert second.changed is False
 
 
+def test_configure_preserves_existing_selected_profile(tmp_path: Path) -> None:
+    mo2, anomaly = _make_instance(
+        tmp_path, ini_content="[General]\nselected_profile=@ByteArray(Custom)\n"
+    )
+    mo2.profile("Custom").mkdir(parents=True)
+
+    config = instance.configure_instance(mo2, anomaly, profile=None)
+
+    assert config.profile == "Custom"
+    assert "selected_profile=@ByteArray(Custom)" in mo2.organizer_ini.read_text()
+
+
+def test_configure_preserves_raw_selected_profile_encoding(tmp_path: Path) -> None:
+    mo2, anomaly = _make_instance(tmp_path, ini_content="[General]\nselected_profile=Custom\n")
+    mo2.profile("Custom").mkdir(parents=True)
+
+    config = instance.configure_instance(mo2, anomaly, profile=None)
+
+    assert config.profile == "Custom"
+    assert "selected_profile=Custom\n" in mo2.organizer_ini.read_text()
+
+
+def test_configure_rejects_backslash_profile_name(tmp_path: Path) -> None:
+    profile = r"..\outside"
+    mo2, anomaly = _make_instance(
+        tmp_path, ini_content=f"[General]\nselected_profile=@ByteArray({profile})\n"
+    )
+    mo2.profile(profile).mkdir(parents=True)
+
+    config = instance.configure_instance(mo2, anomaly, profile=None)
+
+    assert config.profile == instance.GAMMA_PROFILE
+    assert "selected_profile=@ByteArray(G.A.M.M.A)" in mo2.organizer_ini.read_text()
+
+
+@pytest.mark.parametrize("profile", ["Deleted", "../outside", ""])
+def test_configure_falls_back_when_selected_profile_is_invalid(
+    tmp_path: Path, profile: str
+) -> None:
+    mo2, anomaly = _make_instance(
+        tmp_path, ini_content=f"[General]\nselected_profile=@ByteArray({profile})\n"
+    )
+
+    config = instance.configure_instance(mo2, anomaly, profile=None)
+
+    assert config.profile == instance.GAMMA_PROFILE
+    assert "selected_profile=@ByteArray(G.A.M.M.A)" in mo2.organizer_ini.read_text()
+
+
 def test_configure_writes_backup_once(tmp_path: Path) -> None:
     original = "[General]\ngameName=STALKER Anomaly\ngamePath=@ByteArray(Z:\\\\old)\n"
     mo2, anomaly = _make_instance(tmp_path, ini_content=original)

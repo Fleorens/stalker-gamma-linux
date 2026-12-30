@@ -194,7 +194,9 @@ flexibility). Breakdown:
    does not do. The MO2 instance shipped by GAMMA is built outside Wine, so its
    `gamePath` is invalid. We edit it **surgically** in
    `ModOrganizer.ini`: `gamePath` → the Anomaly folder in **Windows path**
-   form (`Z:\...`, translated by `winepath.py`), `selected_profile` → `G.A.M.M.A`.
+   form (`Z:\...`, translated by `winepath.py`). Initial setup selects
+   `G.A.M.M.A`; normal `play` and MO2 launches preserve the selected profile
+   when its directory still exists, falling back to `G.A.M.M.A` if it does not.
    We never rewrite the whole file (`ini.py` replaces line by line): MO2
    serializes Qt blobs there (`@ByteArray(...)`, `[customExecutables]`) that a
    `configparser` would corrupt. `.bak` backup of the original file, idempotent.
