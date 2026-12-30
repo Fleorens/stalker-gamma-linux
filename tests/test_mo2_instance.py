@@ -57,6 +57,16 @@ def test_configure_preserves_existing_selected_profile(tmp_path: Path) -> None:
     assert "selected_profile=@ByteArray(Custom)" in mo2.organizer_ini.read_text()
 
 
+def test_configure_preserves_raw_selected_profile_encoding(tmp_path: Path) -> None:
+    mo2, anomaly = _make_instance(tmp_path, ini_content="[General]\nselected_profile=Custom\n")
+    mo2.profile("Custom").mkdir(parents=True)
+
+    config = instance.configure_instance(mo2, anomaly, profile=None)
+
+    assert config.profile == "Custom"
+    assert "selected_profile=Custom\n" in mo2.organizer_ini.read_text()
+
+
 def test_configure_rejects_backslash_profile_name(tmp_path: Path) -> None:
     profile = r"..\outside"
     mo2, anomaly = _make_instance(

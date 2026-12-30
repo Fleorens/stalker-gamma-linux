@@ -110,11 +110,11 @@ def configure_instance(
     old_root = ini.read_bytearray_key(base, _GENERAL, _GAME_PATH_KEY)
     updated = base if old_root is None else ini.rebase_windows_path(base, old_root, game_path)
 
-    selected_profile = (
-        profile if profile is not None else _existing_profile(mo2, base) or GAMMA_PROFILE
-    )
+    existing_profile = _existing_profile(mo2, base) if profile is None else None
+    selected_profile = profile if profile is not None else existing_profile or GAMMA_PROFILE
     updated = ini.set_bytearray_key(updated, _GENERAL, _GAME_PATH_KEY, game_path)
-    updated = ini.set_bytearray_key(updated, _GENERAL, _PROFILE_KEY, selected_profile)
+    if profile is not None or existing_profile is None:
+        updated = ini.set_bytearray_key(updated, _GENERAL, _PROFILE_KEY, selected_profile)
     if original is None:
         updated = ini.set_key(updated, _GENERAL, "gameName", ANOMALY_GAME_NAME)
         updated = ini.set_key(updated, _GENERAL, "first_start", "false")
