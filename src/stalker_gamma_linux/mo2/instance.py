@@ -1,17 +1,16 @@
-"""Configuration automatique de l'instance MO2 livrée par GAMMA.
+"""Configure the MO2 instance shipped with GAMMA.
 
-C'est l'étape que gamma-launcher ne fait pas : l'instance est construite hors
-Wine, donc son `gamePath` pointe vers un chemin invalide et le profil/exécutable
-ne sont pas prêts. On écrit ces valeurs directement dans `ModOrganizer.ini` pour
-supprimer toute interaction au premier lancement (docs/INSTALL-MANUAL.md §7) :
+gamma-launcher builds the instance outside Wine, so `gamePath` points to an
+invalid path and the profile/executable are not ready. Write the required values
+directly to `ModOrganizer.ini` to avoid first-launch interaction:
 
-- `gamePath` → dossier Anomaly en **chemin Windows** (`Z:\\...`, vu du préfixe) ;
-- `selected_profile` → `G.A.M.M.A` ;
-- (si le `.ini` est créé de zéro) `gameName` + `first_start=false`.
+- `gamePath` -> the Anomaly folder in **Windows path** form (`Z:\\...`).
+- `selected_profile` -> `G.A.M.M.A` during initial setup; preserve MO2's valid
+  selection during normal launches.
+- `gameName` and `first_start=false` when creating the `.ini` from scratch.
 
-L'exécutable par défaut « Anomaly (DX11) » n'est pas épinglé ici : il est fourni
-au lancement via `moshortcut://` (voir `mo2/launch.py`), ce qui est le mécanisme
-fiable et ne dépend pas d'un état persistant de la barre d'outils MO2.
+The default executable, "Anomaly (DX11)", is supplied at launch through
+`moshortcut://` (see `mo2/launch.py`), avoiding dependence on MO2 toolbar state.
 """
 
 from __future__ import annotations
@@ -62,6 +61,14 @@ def read_game_path(mo2: Mo2Paths) -> str | None:
     return ini.read_bytearray_key(text, _GENERAL, _GAME_PATH_KEY)
 
 
+def _existing_profile(mo2: Mo2Paths, text: str) -> str | None:
+    """Return MO2's selected profile only when it names an existing profile directory."""
+    profile = ini.read_bytearray_key(text, _GENERAL, _PROFILE_KEY)
+    if not profile or profile in {".", ".."} or "/" in profile or "\\" in profile:
+        return None
+    return profile if mo2.profile(profile).is_dir() else None
+
+
 def is_configured(mo2: Mo2Paths, anomaly_dir: Path, *, profile: str = GAMMA_PROFILE) -> bool:
     """Vrai si le `.ini` pointe déjà vers ce dossier Anomaly et ce profil."""
     text = system.read_text(mo2.organizer_ini)
@@ -76,15 +83,16 @@ def configure_instance(
     mo2: Mo2Paths,
     anomaly_dir: Path,
     *,
-    profile: str = GAMMA_PROFILE,
+    profile: str | None = GAMMA_PROFILE,
     backup: bool = True,
 ) -> InstanceConfig:
-    """Écrit `gamePath`/`selected_profile` dans `ModOrganizer.ini`. Idempotent.
+    """Configure paths and the MO2 profile in `ModOrganizer.ini`.
 
-    Lève `Mo2NotInstalledError` si `ModOrganizer.exe` est absent (instance non
-    construite), `AnomalyNotFoundError` si `anomaly_dir` n'est pas une install
-    Anomaly valide. Ne réécrit le fichier que s'il change réellement ; conserve
-    une sauvegarde `ModOrganizer.ini.bak` du fichier d'origine (une seule fois).
+    When `profile` is None, preserve MO2's selected profile if its directory
+    exists; otherwise fall back to GAMMA. Raises `Mo2NotInstalledError` if
+    `ModOrganizer.exe` is absent, or `AnomalyNotFoundError` if `anomaly_dir`
+    is not a valid Anomaly install. Writes only when the file changes and
+    keeps one backup of the original `ModOrganizer.ini`.
     """
     if not system.path_exists(mo2.executable):
         raise Mo2NotInstalledError(mo2.executable)
@@ -102,8 +110,11 @@ def configure_instance(
     old_root = ini.read_bytearray_key(base, _GENERAL, _GAME_PATH_KEY)
     updated = base if old_root is None else ini.rebase_windows_path(base, old_root, game_path)
 
+    selected_profile = (
+        profile if profile is not None else _existing_profile(mo2, base) or GAMMA_PROFILE
+    )
     updated = ini.set_bytearray_key(updated, _GENERAL, _GAME_PATH_KEY, game_path)
-    updated = ini.set_bytearray_key(updated, _GENERAL, _PROFILE_KEY, profile)
+    updated = ini.set_bytearray_key(updated, _GENERAL, _PROFILE_KEY, selected_profile)
     if original is None:
         updated = ini.set_key(updated, _GENERAL, "gameName", ANOMALY_GAME_NAME)
         updated = ini.set_key(updated, _GENERAL, "first_start", "false")
@@ -118,5 +129,5 @@ def configure_instance(
         mo2.organizer_ini.write_text(updated, encoding="utf-8")
 
     return InstanceConfig(
-        game_path=game_path, profile=profile, changed=changed, backup=backup_written
+        game_path=game_path, profile=selected_profile, changed=changed, backup=backup_written
     )

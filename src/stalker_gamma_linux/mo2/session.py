@@ -201,7 +201,7 @@ def run_play(
             progress(notice)
         if flat_mode:
             return _run_flat(root, install, prefix, build, progress, performance=settings)
-        instance.configure_instance(mo2, resolve_anomaly(mo2, install))
+        instance.configure_instance(mo2, resolve_anomaly(mo2, install), profile=None)
         progress(
             _("Launching Anomaly via MO2 (« {executable} », USVFS)…").format(executable=executable)
         )
@@ -225,7 +225,7 @@ def run_play(
 def _configure_best_effort(mo2: Mo2Paths, anomaly: Path, on_progress: ProgressCallback) -> None:
     """Configure l'instance pour `mo2` ; tolère un jeu encore absent (on ouvre MO2 quand même)."""
     try:
-        instance.configure_instance(mo2, anomaly)
+        instance.configure_instance(mo2, anomaly, profile=None)
     except AnomalyNotFoundError as error:
         on_progress(
             _("Warning: {error}\nOpening MO2 without configuring the game path.").format(
